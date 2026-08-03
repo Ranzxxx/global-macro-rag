@@ -1,0 +1,41 @@
+name: global-macro-research
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.5-pg16-bookworm
+    container_name: global-macro-postgres
+    restart: unless-stopped
+
+    # Compose 从项目根目录 .env 读取变量，
+    # 但只将下面三项传入数据库容器，不会传入 DeepSeek 密钥。
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      # Windows 本机的 5432 已被另一套 PostgreSQL 占用，
+      # 因此项目使用宿主机 5433，容器内部仍保持 PostgreSQL 默认 5432。
+      - "5433:5432"
+
+    volumes:
+      # 命名卷：容器重建后仍保留本地开发数据。
+      - pgdata:/var/lib/postgresql/data
+
+      # 仅在命名卷第一次初始化时执行其中的 SQL 文件。
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+
+      - ./infra/postgres/migrations:/migrations:ro
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

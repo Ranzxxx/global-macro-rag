@@ -1,0 +1,74 @@
+# Global Macro Research Assistant - 项目跟踪
+
+## 项目上下文
+
+| 项目项 | 当前记录 |
+| --- | --- |
+| 项目目标 | 构建一个可公开部署、可开源的全球宏观公开报告研究助手，回答带来源、版本、页码和计算过程的研究问题。 |
+| 学习者水平 | 学习驱动的项目开发阶段；已完成 PydanticAI 2.x 与 FastAPI 最小闭环。 |
+| 主技术栈 | Python 3.12、FastAPI 0.139.2、Uvicorn 0.51.0、PydanticAI 2.13.0、DeepSeek V4 Flash、PostgreSQL 16 + pgvector 0.8.5、BGE-M3、Next.js 16.2.12、React 19.2.4、TypeScript 5.9.3。 |
+| Conda 环境 | `global-macro-rag`。 |
+| 后端启动 | `python -m uvicorn backend.app.main:app`（项目根目录；开发时可加 `--reload`）。 |
+| 前端启动 | `cd frontend; npm run dev`。 |
+| 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
+| 当前阶段 | 核心 RAG 与前后端稳定性已实现，正在扩展更多受控研究路线。 |
+| 下一学习目标 | 实现宏观风险分析路线：多子查询混合检索、证据合并和结构化回答。 |
+
+## 当前已完成
+
+- [x] 确定全球宏观研究助手的产品边界和技术栈。
+- [x] 完成 PydanticAI 2.x 核心学习：输出、Tool、Dependency、Capability、Toolset、校验、异步和测试模型。
+- [x] 建立 FastAPI 健康检查、聊天接口和 CORS 配置。
+- [x] 使用 Docker 启动并验证 PostgreSQL + pgvector。
+- [x] 下载、提取、切分 World Bank GEP 2026-01 和 2026-06 两份 PDF。
+- [x] 两份报告写入 PostgreSQL：2026-01 为 727 个 chunk，2026-06 为 791 个 chunk。
+- [x] 两份报告的全部 1518 个 chunk 均已生成 1024 维 embedding，数据库中 pending chunk 为 0。
+- [x] 实现 PostgreSQL 全文检索、pgvector 语义检索和 RRF 混合检索。
+- [x] 实现受控单事实路线和全球增长版本比较路线。
+- [x] 实现页码级 Citation 和版本比较结构化字段。
+- [x] 前端完成聊天界面、来源折叠、版本比较卡片和前后端连接。
+- [x] 增加数据库就绪检查、BGE-M3 状态检查和稳定的 503 错误映射。
+- [x] 增加前后端一键启动/停止脚本：`scripts/start-dev.ps1`、`scripts/stop-dev.ps1`。
+
+## 当前验证证据
+
+| 项目 | 已验证结果 |
+| --- | --- |
+| PostgreSQL | Docker Compose 容器可启动，pgvector 扩展为 0.8.5。 |
+| 报告入库 | `source_documents` 中有 2026-01、2026-06 两个版本；对应 chunk 数为 727、791。 |
+| 向量状态 | 两个版本分别有 727、791 个非空 embedding，pending 均为 0；向量维度为 1024。 |
+| 版本比较 | 2026-01 全球 GDP 预测 2.6%，2026-06 为 2.5%，变化为 -0.1 个百分点。 |
+| API 就绪检查 | `/api/v1/health/ready` 可返回数据库与 embedding_model 状态。 |
+| 后端稳定性测试 | 模型状态、数据库错误、模型错误和路由测试组成的目标套件结果为 `5 passed`。 |
+| 前端质量门禁 | `npm run lint` 和 `npm run build` 均通过。 |
+| 前端实际连接 | 浏览器已通过 `/api/v1/chat` 获得 grounded 回答和 World Bank 页码引用。 |
+
+测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
+
+## 当前未完成
+
+- [ ] 宏观风险分析路线：多子查询、混合检索、证据合并和结构化输出。
+- [ ] 区域增长和结构化宏观指标路线。
+- [ ] 下载并导入用户提到的另外 5 份报告；当前目录只有两份 GEP，7 份报告清单尚未确认。
+- [ ] 将单份报告下载、解析、切块和入库脚本抽象为通用批处理流程。
+- [ ] 用户登录、聊天历史、用户上传 PDF 和公共/私有资料隔离。
+- [ ] 评测集和质量基线。根据当前计划，先完善整体 RAG 能力，再开始正式评测。
+- [ ] Docker 化完整应用、部署、GitHub Actions 和开源 README。
+
+## 路线图
+
+| 阶段 | 状态 | 目标 |
+| --- | --- | --- |
+| 需求与设计 | 已完成首版设计 | 明确全球宏观公开报告研究助手的边界和验收目标。 |
+| PydanticAI 学习 | 核心闭环已完成 | 将类型化 Agent、Tool、Dependency、校验和测试连接到项目。 |
+| 真实 RAG 数据层 | 已完成两份报告闭环 | 完成 PDF、页码、chunk、向量和 PostgreSQL 入库。 |
+| 受控混合检索 | 已完成单事实与版本比较 | 全文 + 向量 + RRF，并由应用层路由。 |
+| 稳定性 | 已完成首轮 | 数据库就绪、模型状态、503 错误和前端恢复提示。 |
+| 研究能力扩展 | 进行中 | 先实现宏观风险分析，再扩展区域和指标路线。 |
+| 质量评测 | 延后 | RAG 功能路线稳定后，建立至少 40 条人工标注问题集。 |
+| 产品化与发布 | 未开始 | 登录、私有资料库、部署、开源文档和演示。 |
+
+## 当前阻塞项
+
+没有代码层面的技术阻塞。导入 7 份报告的任务缺少另外 5 份报告名称或官方链接；在清单确认前不能安全下载。
+
