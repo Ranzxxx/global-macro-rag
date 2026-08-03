@@ -332,6 +332,69 @@
   color: #516078;
 }
 
+.riskCard {
+  display: grid;
+  gap: 14px;
+  margin-left: 31px;
+  padding: 16px 18px;
+  border: 1px solid #e2e7ee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.riskCardHeading {
+  display: flex;
+  justify-content: space-between;
+  color: #758197;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.riskList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riskItem {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f4;
+  color: #4e5d73;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.riskItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.riskItem p {
+  margin: 0;
+}
+
+.riskItemHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e2c45;
+}
+
+.riskIndex {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  color: #0f766e;
+  background: #e7f7f5;
+  font-size: 11px;
+}
+
 .answerMeta {
   gap: 11px;
   margin: 16px 0 16px 31px;
@@ -503,6 +566,7 @@
 
   .answerText,
   .comparisonCard,
+  .riskCard,
   .answerMeta,
   .sources {
     margin-left: 0;

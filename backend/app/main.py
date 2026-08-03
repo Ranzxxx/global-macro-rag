@@ -3,10 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic_ai.exceptions import UsageLimitExceeded
 
 from backend.app.controlled_macro_agent import answer_single_fact_question
+from backend.app.controlled_risk_agent import answer_macro_risk_question
 from backend.app.grounded_macro_agent import answer_grounded_question
 from backend.app.schemas import ChatRequest, ChatResponse
 from backend.app.services.query_planner import (
     ReportSelectionRequiredError,
+    UnsupportedMacroRiskQuestionError,
     UnsupportedSingleFactQuestionError,
     UnsupportedVersionComparisonQuestionError,
 )
@@ -147,9 +149,12 @@ async def chat(request: ChatRequest) -> ChatResponse:
             )
         except UnsupportedVersionComparisonQuestionError:
             try:
-                return await answer_single_fact_question(request.question)
-            except UnsupportedSingleFactQuestionError:
-                return await answer_grounded_question(request.question)
+                return await answer_macro_risk_question(request.question)
+            except UnsupportedMacroRiskQuestionError:
+                try:
+                    return await answer_single_fact_question(request.question)
+                except UnsupportedSingleFactQuestionError:
+                    return await answer_grounded_question(request.question)
     except EmbeddingModelInitializationError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
