@@ -14,6 +14,10 @@ class UnsupportedVersionComparisonQuestionError(ValueError):
     """问题不属于当前已启用的版本比较检索范围。"""
 
 
+class UnsupportedMacroRiskQuestionError(ValueError):
+    """问题不属于当前已启用的宏观风险检索范围。"""
+
+
 class ReportSelectionRequiredError(ValueError):
     """问题指定了版本，但没有足够信息唯一定位报告。"""
 
@@ -52,6 +56,37 @@ class GlobalGrowthComparisonPlan:
     newer_report_version: str
 
 
+@dataclass(frozen=True)
+class MacroRiskSubquery:
+    """宏观风险路线中的一个固定子查询。"""
+
+    topic: str
+    label: str
+    semantic_query: str
+    keyword_query: str
+
+
+@dataclass(frozen=True)
+class MacroRiskSearchPlan:
+    """绑定到一份具体报告的宏观风险检索计划。"""
+
+    route: str
+    report_filter: ReportFilter
+    subqueries: tuple[MacroRiskSubquery, ...]
+
+    @property
+    def institution(self) -> str:
+        return self.report_filter.institution or ""
+
+    @property
+    def report_series(self) -> str:
+        return self.report_filter.report_series or ""
+
+    @property
+    def report_version(self) -> str:
+        return self.report_filter.report_version or ""
+
+
 _REPORT_VERSION_PATTERN = re.compile(r"\b(20\d{2}-(?:0[1-9]|1[0-2]))\b")
 _FORECAST_YEAR_PATTERN = re.compile(r"\b(20\d{2})\s*年")
 
@@ -65,6 +100,44 @@ _COMPARISON_MARKERS = (
     "多个版本",
     "compare",
     "versus",
+)
+
+_MACRO_RISK_MARKERS = (
+    "风险",
+    "不确定性",
+    "脆弱性",
+    "下行",
+    "risk",
+    "uncertainty",
+    "vulnerab",
+    "downside",
+)
+
+_MACRO_RISK_SUBQUERIES = (
+    MacroRiskSubquery(
+        topic="growth",
+        label="增长与下行风险",
+        semantic_query="macroeconomic growth outlook downside risks and vulnerabilities",
+        keyword_query='"risk" growth outlook',
+    ),
+    MacroRiskSubquery(
+        topic="inflation",
+        label="通胀与政策风险",
+        semantic_query="inflation price pressure monetary policy risks and uncertainty",
+        keyword_query='"risk" inflation monetary policy',
+    ),
+    MacroRiskSubquery(
+        topic="trade_geopolitics",
+        label="贸易与地缘政治风险",
+        semantic_query="trade restrictions geopolitical tensions fragmentation external risks",
+        keyword_query='"risk" trade geopolitical',
+    ),
+    MacroRiskSubquery(
+        topic="financial_stability",
+        label="金融稳定与债务风险",
+        semantic_query="financial stability debt financial market and refinancing risks",
+        keyword_query='"risk" debt financial stability',
+    ),
 )
 
 _INSTITUTION_ALIASES = (
@@ -140,6 +213,37 @@ def is_global_growth_question(question: str) -> bool:
         or "全球增长" in lower_question
         or "global gdp" in lower_question
         or "global growth" in lower_question
+    )
+
+
+def is_macro_risk_question(question: str) -> bool:
+    """判断问题是否明确询问风险、不确定性或脆弱性。"""
+    lower_question = question.lower()
+    return any(marker in lower_question for marker in _MACRO_RISK_MARKERS)
+
+
+def build_macro_risk_search_plan(question: str) -> MacroRiskSearchPlan:
+    """为指定报告生成固定四主题宏观风险检索计划。"""
+    normalized_question = " ".join(question.split())
+    if not normalized_question:
+        raise ValueError("question 不能为空。")
+
+    if not is_macro_risk_question(normalized_question):
+        raise UnsupportedMacroRiskQuestionError(
+            "当前宏观风险路线需要问题明确包含风险或不确定性主题。"
+        )
+
+    report_filter = extract_report_filter(normalized_question)
+    if not report_filter.is_complete:
+        raise ReportSelectionRequiredError(
+            "宏观风险分析必须指定机构、报告系列和报告版本，"
+            "例如：World Bank Global Economic Prospects 2026-06。"
+        )
+
+    return MacroRiskSearchPlan(
+        route="macro_risk_analysis",
+        report_filter=report_filter,
+        subqueries=_MACRO_RISK_SUBQUERIES,
     )
 
 

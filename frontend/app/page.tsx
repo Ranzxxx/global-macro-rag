@@ -18,6 +18,7 @@ type ChatResponse = {
   confidence: number;
   mode: "demo" | "grounded";
   comparison: GlobalGrowthComparison | null;
+  risk_analysis: MacroRiskAnalysis | null;
   disclaimer: string;
 };
 
@@ -28,6 +29,18 @@ type GlobalGrowthComparison = {
   newer_report_version: string;
   newer_value_percent: number;
   change_percentage_points: number;
+};
+
+type MacroRiskItem = {
+  category: string;
+  risk: string;
+  mechanism: string;
+  potential_impact: string;
+  source_ids: string[];
+};
+
+type MacroRiskAnalysis = {
+  risks: MacroRiskItem[];
 };
 
 type ChatMessage =
@@ -149,6 +162,30 @@ function ComparisonCard({ comparison }: { comparison: GlobalGrowthComparison }) 
         <span>{comparison.forecast_year} 年预测变化</span>
         <strong data-direction={direction}>{direction} {formatChange(comparison.change_percentage_points)}</strong>
       </div>
+    </section>
+  );
+}
+
+function RiskAnalysisCard({ analysis }: { analysis: MacroRiskAnalysis }) {
+  return (
+    <section className={styles.riskCard} aria-label="宏观风险分析">
+      <div className={styles.riskCardHeading}>
+        <span>结构化风险分析</span>
+        <span>{analysis.risks.length} 项</span>
+      </div>
+      <ol className={styles.riskList}>
+        {analysis.risks.map((risk, index) => (
+          <li className={styles.riskItem} key={`${risk.category}-${index}`}>
+            <div className={styles.riskItemHeading}>
+              <span className={styles.riskIndex}>{index + 1}</span>
+              <strong>{risk.category}</strong>
+            </div>
+            <p><b>风险：</b>{risk.risk}</p>
+            <p><b>传导机制：</b>{risk.mechanism}</p>
+            <p><b>潜在影响：</b>{risk.potential_impact}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -412,6 +449,10 @@ export default function Home() {
 
                 {response.comparison && (
                   <ComparisonCard comparison={response.comparison} />
+                )}
+
+                {response.risk_analysis && (
+                  <RiskAnalysisCard analysis={response.risk_analysis} />
                 )}
 
                 <div className={styles.answerMeta}>

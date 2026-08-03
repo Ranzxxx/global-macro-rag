@@ -13,6 +13,7 @@
     -> POST /api/v1/chat
     -> FastAPI main.chat
        -> 版本比较路由
+       -> 宏观风险路由
        -> 单一事实路由
        -> 受限的旧 grounded Agent fallback
     -> 查询规划器
@@ -34,17 +35,18 @@
 
 适合明确提供两个报告版本的问题。流程固定检索旧版本和新版本，提取结构化数字，计算 `new - old`，然后返回两条页码级引用和 `comparison` 字段。
 
-### 计划中的宏观风险路线
+### 宏观风险路线
 
 ```text
 风险问题
-    -> 固定数量的风险子查询
+    -> 校验 institution + report_series + report_version
+    -> 固定四类风险子查询
     -> 每个子查询执行全文 + 向量检索
-    -> RRF、去重和证据预算
-    -> 结构化风险分析回答
+    -> RRF、chunk 去重和每主题证据预算
+    -> 受控 Agent 输出 1-4 项结构化风险
 ```
 
-该路线是当前下一项开发任务；评测集暂时延后，待研究路线更完整后再建立。
+当前四类子查询为增长下行、通胀与政策、贸易与地缘政治、金融稳定与债务。风险回答中的 `source_ids` 必须来自本次固定证据，标题、URL、页码和摘录由后端 canonical citation 回填。
 
 ## 4. 模型生命周期
 
@@ -83,10 +85,7 @@ not_loaded -> loading -> ready
 | `document_chunks` | 文本、页码、chunk 顺序、token_count 和 1024 维 embedding。 |
 | `ingestion_runs` | 下载、解析、切块和入库任务状态及错误信息。 |
 
-当前真实语料：
-
-- World Bank GEP 2026-01：727 个 chunk，全部有向量；
-- World Bank GEP 2026-06：791 个 chunk，全部有向量。
+当前真实语料目录包含 9 份报告，覆盖 BIS、IMF、OECD 和 World Bank；World Bank GEP 2026-01 和 2026-06 分别有 727、791 个 chunk，其他报告的 chunk 数由报告目录查询返回。
 
 PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语义检索，RRF 只融合两路排名，不直接比较两个不同量纲的原始分数。
 
@@ -94,13 +93,11 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 `backend/app/schemas.py` 定义 `ChatRequest`、`Citation`、`GlobalGrowthComparison` 和 `ChatResponse`。前端通过 `NEXT_PUBLIC_API_BASE_URL` 请求后端，默认地址为 `http://127.0.0.1:8000`。
 
-前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片和固定免责声明。前端已通过 `npm run lint` 与 `npm run build`。
+前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片、结构化风险卡片和固定免责声明。前端已通过 `npm run lint` 与 `npm run build`。
 
 ## 8. 后续架构计划
 
-1. 宏观风险多子查询受控路线；
-2. 区域增长和结构化指标路线；
-3. 通用七份报告批量摄取器；
-4. 用户、会话、私有文档和权限隔离；
-5. 评测集、质量指标和部署发布。
-
+1. 区域增长和结构化指标路线；
+2. 9 份报告批量摄取的幂等集成复验；
+3. 用户、会话、私有文档和权限隔离；
+4. 评测集、质量指标和部署发布。

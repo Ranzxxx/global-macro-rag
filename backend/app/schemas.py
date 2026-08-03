@@ -42,6 +42,22 @@ class GlobalGrowthComparison(BaseModel):
     change_percentage_points: float
 
 
+class MacroRiskItem(BaseModel):
+    """一项由研报证据支持的宏观风险。"""
+
+    category: str = Field(min_length=1, max_length=80)
+    risk: str = Field(min_length=1, max_length=500)
+    mechanism: str = Field(min_length=1, max_length=800)
+    potential_impact: str = Field(min_length=1, max_length=800)
+    source_ids: list[str] = Field(min_length=1, max_length=4)
+
+
+class MacroRiskAnalysis(BaseModel):
+    """前端可展示的结构化宏观风险分析。"""
+
+    risks: list[MacroRiskItem] = Field(min_length=1, max_length=4)
+
+
 class ChatResponse(BaseModel):
     """后端返回给前端的统一回答结构。"""
 
@@ -68,6 +84,9 @@ class ChatResponse(BaseModel):
 
     # 只有版本比较路线会提供该字段。普通问答保持为 None，兼容统一的聊天接口。
     comparison: GlobalGrowthComparison | None = None
+
+    # 只有宏观风险路线会提供该字段。
+    risk_analysis: MacroRiskAnalysis | None = None
 
     # 金融研究项目必须明确说明不构成投资建议。
     disclaimer: Literal["内容仅供研究参考，不构成投资建议。"]
