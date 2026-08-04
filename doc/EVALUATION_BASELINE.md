@@ -1,0 +1,102 @@
+# 小型 RAG 评测基线
+
+## 1. 评测范围
+
+当前第一版评测固定使用 15 条问题和数据库中的 9 份报告，不包含区域路线。语料快照记录在：
+
+```text
+tests/evaluation/data/corpus_manifest.json
+```
+
+快照标识为 `macro-corpus-2026-08-04`，包含每份报告的机构、报告系列、版本、SHA-256、chunk 数和 embedding 数。评测启动时会重新查询 PostgreSQL；如果数据库与快照不一致，评测会停止。
+
+问题金标准记录在：
+
+```text
+tests/evaluation/data/small_golden.jsonl
+```
+
+问题分布为：
+
+| 类型 | 数量 |
+| --- | ---: |
+| 单事实查询 | 4 |
+| 版本比较 | 2 |
+| 宏观风险分析 | 3 |
+| 同义或跨语言表达 | 2 |
+| 报告身份消歧 | 2 |
+| 无证据拒答 | 2 |
+
+## 2. 实现方式
+
+运行器为 `scripts/run_small_evaluation.py`。它通过 `POST /api/v1/chat` 调用现有后端链路，第一轮使用真实 `deepseek-v4-flash`。每条回答的引用都会通过 `source_id` 回查 PostgreSQL，验证：
+
+- source_id 是否指向真实 chunk；
+- 机构、报告系列和版本是否匹配；
+- 页码和证据锚点是否匹配固定金标准；
+- 数值、单位和预测年份是否正确；
+- 版本比较结构化字段和百分点变化是否正确；
+- 风险类别、结构化风险字段和引用是否存在；
+- 无证据时是否低置信度、无引用并拒绝编造。
+
+评分规则位于 `tests/evaluation/grader.py`。评测执行本身完全自动化；金标准证据的首次确认需要人工阅读报告页面，但运行和评分不依赖人工逐条打分。
+
+## 3. 运行命令
+
+```powershell
+conda activate global-macro-rag
+python scripts/run_small_evaluation.py --validate-only
+python -u scripts/run_small_evaluation.py
+```
+
+只复核指定问题：
+
+```powershell
+python -u scripts/run_small_evaluation.py --case-id risk_bis_june_2026
+```
+
+原始模型输出和结果写入 `.evaluation-results/`。该目录已加入 `.gitignore`，不会提交到 GitHub。
+
+## 4. 第一轮真实 DeepSeek 结果
+
+完整运行时间：2026-08-04。运行使用当前 9 份报告快照和 `deepseek-v4-flash`。
+
+第一次全量运行产生 15 条原始响应，原始评分为 `8/15`。随后修正了中文上下文数字匹配和合法替代证据页的评分规则，并对同一批原始响应重新评分，最终可比基线为：
+
+```text
+10 / 15 passed
+pass rate: 66.67%
+```
+
+修正后的 3 条重点用例（IMF GFSR、BIS Quarterly Review、OECD Economic Outlook）随后进行真实 DeepSeek 复核，结果为 `3/3 passed`。BIS 在全量运行中曾出现一次 HTTP 500，但单独复核成功，说明真实模型评测存在随机性和瞬态失败，不能把单次运行当作绝对稳定指标。
+
+## 5. 当前失败定位
+
+### 5.1 版本比较路线返回 500
+
+两条版本比较问题都触发了未映射的异常：
+
+```text
+LookupError: 未在 2026-01 的检索证据中找到 2026 年 World 增长预测表格。
+```
+
+当前表现为 HTTP 500。它同时暴露两个问题：版本比较的 Top-K 检索没有稳定召回 2026-01 表格，以及 `LookupError` 没有稳定错误边界。
+
+### 5.2 单事实响应携带 risk_analysis
+
+IMF World Economic Outlook 单事实问题的回答正确给出了 3.1%，引用也真实有效，但 `ChatResponse` 额外返回了 `risk_analysis`。这是单事实路线的输出契约边界问题，评测器将其判为失败。
+
+### 5.3 OECD Interim 数值抽取失败
+
+检索结果包含 OECD Interim Report 第 8 页的表格，其中有 `World 3.3 2.9 0.0 3.0`，但模型回答仍表示无法确认 2026 年具体数值。说明表格证据已经召回，后续需要增强确定性表格抽取或受控单事实路线。
+
+### 5.4 真实模型运行波动
+
+BIS 风险问题全量运行中出现过一次 500，随后单独运行通过。评测器因此保留每次原始响应、状态码和运行时间；后续可以增加重复运行模式，报告单次通过率和多次稳定通过率。
+
+## 6. 当前限制
+
+- `ChatResponse` 没有显式返回 route 字段，当前通过 `comparison`、`risk_analysis` 等结构化字段判断响应形态；单事实路线的额外 `risk_analysis` 已证明这种输出契约需要继续收紧。
+- 当前统计的是“返回引用中是否包含金标准证据”，不是内部检索 Top-K 的完整 Recall@K；若要获得真正的检索 Recall@5/10，需要增加评测追踪接口或直接调用检索服务。
+- 真实 DeepSeek 评测依赖 API Key、网络、BGE-M3 和 PostgreSQL，不应作为普通单元测试的前提。
+- 当前评测固定 9 份报告；区域路线完成后应新增区域问题，而不是修改这 15 条基线。

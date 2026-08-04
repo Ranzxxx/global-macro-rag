@@ -1,0 +1,79 @@
+{
+  "snapshot_id": "macro-corpus-2026-08-04",
+  "code_commit": "e97efaa",
+  "captured_on": "2026-08-04",
+  "reports": [
+    {
+      "institution": "BIS",
+      "report_series": "BIS Quarterly Review",
+      "report_version": "2026-06",
+      "content_sha256": "dfcfd923c73610c7db4062aeebe6050e3821ee913ad82715bef1a69cafe92ded",
+      "chunk_count": 110,
+      "embedded_chunk_count": 110
+    },
+    {
+      "institution": "IMF",
+      "report_series": "Global Financial Stability Report",
+      "report_version": "2026-04",
+      "content_sha256": "7b2cd827da9371229e1ba6284c0bff4a6345dfb5b3aa32cfa89f57f79201cb1e",
+      "chunk_count": 352,
+      "embedded_chunk_count": 352
+    },
+    {
+      "institution": "IMF",
+      "report_series": "World Economic Outlook",
+      "report_version": "2026-04",
+      "content_sha256": "683c2e3c89622cec2936f8248f68557dd34cd3111578d40c05e056b84356bd87",
+      "chunk_count": 738,
+      "embedded_chunk_count": 738
+    },
+    {
+      "institution": "IMF",
+      "report_series": "World Economic Outlook Update",
+      "report_version": "2026-07",
+      "content_sha256": "9d63a61fdeb641657b4765e4201e986e8e552996502fe3d7b9fade073557ec57",
+      "chunk_count": 55,
+      "embedded_chunk_count": 55
+    },
+    {
+      "institution": "OECD",
+      "report_series": "Economic Outlook",
+      "report_version": "2026-06",
+      "content_sha256": "2abb06218955d9b705b46edcc2cf74190fd8fa3954fda785232dcf908760d61a",
+      "chunk_count": 935,
+      "embedded_chunk_count": 935
+    },
+    {
+      "institution": "OECD",
+      "report_series": "Economic Outlook Interim Report",
+      "report_version": "2026-03",
+      "content_sha256": "120d19d7919bb367971c2375e63e94d874730518b7e1334fa25a41a46aaf0f62",
+      "chunk_count": 83,
+      "embedded_chunk_count": 83
+    },
+    {
+      "institution": "World Bank",
+      "report_series": "Commodity Markets Outlook",
+      "report_version": "2026-04",
+      "content_sha256": "b46a88660b21e968d95db81e3f2d8fff3dc96a11ab3eb6be4e2bb45a00497ae6",
+      "chunk_count": 271,
+      "embedded_chunk_count": 271
+    },
+    {
+      "institution": "World Bank",
+      "report_series": "Global Economic Prospects",
+      "report_version": "2026-01",
+      "content_sha256": "b3b724c3a2991415da1c20ac99eb33f704d144cb135a16ba8940317f56d463b9",
+      "chunk_count": 727,
+      "embedded_chunk_count": 727
+    },
+    {
+      "institution": "World Bank",
+      "report_series": "Global Economic Prospects",
+      "report_version": "2026-06",
+      "content_sha256": "26b979eb197c903798b65d085ee5541c8e346d552d932c3c138a0c3d5950629f",
+      "chunk_count": 791,
+      "embedded_chunk_count": 791
+    }
+  ]
+}
