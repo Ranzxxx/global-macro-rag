@@ -34,6 +34,7 @@
 - [x] 将本地 PDF 入库入口抽象为通用 `ingestion.run_pdf_ingestion`，支持元数据、哈希、原子文件和文档范围向量化。
 - [x] 在 `test/small-rag-evaluation` 分支建立 15 条金标准问题、9 份报告快照和全自动评分器，并完成第一轮真实 DeepSeek 基线。
 - [x] 根据评测基线修复版本比较的表格召回与错误边界、单事实结构化字段泄漏、OECD Interim 表格数值抽取和模型瞬态失败处理。
+- [x] 完成前端研究体验小迭代：回答类型标签、核心结论层级、证据快捷导航、分阶段加载状态和失败重试。
 
 ## 当前验证证据
 
@@ -54,6 +55,7 @@
 | 评测问题修复验证 | 修复相关 focused tests 为 `12 passed`；`compileall backend` 通过；导入 `backend.app.main` 时未提前加载 Torch。 |
 | 修复后真实链路 | PostgreSQL 健康；完整后端测试 `32 passed`；版本比较与 OECD Interim 补测 `3/3`，此前同批 IMF 单事实和 BIS 风险均通过。 |
 | 修复后完整评测 | 2026-08-05 使用真实 DeepSeek、9 份报告快照和提交 `ce9bd1d` 运行 15 条，结果 `15/15`，通过率 `100%`。 |
+| 前端研究体验 | `frontend/app/page.tsx` 与 `page.module.css` 已完成回答、证据、加载和错误状态改造；`npm run lint`、`npm run build` 均通过。 |
 
 测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
 

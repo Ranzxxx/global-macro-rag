@@ -258,6 +258,7 @@
   color: #3f4c63;
   font-size: 13px;
   font-weight: 650;
+  flex-wrap: wrap;
 }
 
 .assistantAvatar {
@@ -267,8 +268,42 @@
   font-size: 12px;
 }
 
+.responseType {
+  margin-left: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #31528e;
+  background: #edf3ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.responseType[data-kind="risk"] {
+  color: #0f766e;
+  background: #e7f7f5;
+}
+
+.responseType[data-kind="comparison"] {
+  color: #9a4b15;
+  background: #fff2df;
+}
+
+.answerHeader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 17px 0 0 31px;
+  color: #8a95a8;
+  font-size: 11px;
+}
+
+.answerLabel {
+  color: #516078;
+  font-weight: 700;
+}
+
 .answerText {
-  margin: 17px 0 20px 31px;
+  margin: 8px 0 20px 31px;
   color: #26344b;
   font-size: 16px;
   line-height: 1.8;
@@ -285,6 +320,7 @@
   border: 1px solid #e2e7ee;
   border-radius: 12px;
   background: #ffffff;
+  box-shadow: 0 8px 22px rgb(30 52 90 / 4%);
 }
 
 .comparisonValue {
@@ -319,17 +355,22 @@
 }
 
 .delta strong {
+  padding: 5px 8px;
+  border-radius: 6px;
   color: #c05621;
+  background: #fff2df;
   font-size: 15px;
   letter-spacing: -0.03em;
 }
 
 .delta strong[data-direction="上调"] {
   color: #0f766e;
+  background: #e7f7f5;
 }
 
 .delta strong[data-direction="持平"] {
   color: #516078;
+  background: #eef2f7;
 }
 
 .riskCard {
@@ -402,6 +443,38 @@
   font-size: 12px;
 }
 
+.evidenceNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 4px 31px;
+}
+
+.evidenceLabel {
+  color: #7a8599;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.evidenceButton {
+  padding: 5px 8px;
+  border: 1px solid #dbe4f4;
+  border-radius: 6px;
+  color: #31528e;
+  background: #f7f9fd;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.evidenceButton:hover,
+.evidenceButton[aria-pressed="true"] {
+  border-color: #86a8ec;
+  background: #edf3ff;
+}
+
 .groundedBadge {
   padding: 4px 7px;
   border-radius: 5px;
@@ -446,12 +519,19 @@
   border: 1px solid #e4e8ef;
   border-radius: 9px;
   background: #ffffff;
+  scroll-margin-top: 24px;
   transition: border-color 160ms ease, transform 160ms ease;
 }
 
 .sourceCard:hover {
   border-color: #adc1ea;
   transform: translateY(-1px);
+}
+
+.sourceCardActive {
+  border-color: #86a8ec;
+  background: #f7f9ff;
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 8%);
 }
 
 .sourceTopLine {
@@ -565,9 +645,11 @@
   }
 
   .answerText,
+  .answerHeader,
   .comparisonCard,
   .riskCard,
   .answerMeta,
+  .evidenceNav,
   .sources {
     margin-left: 0;
   }
@@ -588,12 +670,62 @@
 }
 
 .loadingMessage {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  display: grid;
+  gap: 10px;
   margin-left: 31px;
   color: #667187;
   font-size: 14px;
+}
+
+.loadingHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.loadingHeading strong {
+  color: #3f4c63;
+  font-size: 13px;
+}
+
+.loadingHeading > span:last-child {
+  margin-left: auto;
+  color: #8a95a8;
+  font-size: 11px;
+}
+
+.loadingSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-left: 17px;
+}
+
+.loadingStep,
+.loadingStepActive,
+.loadingStepDone {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #9aa4b4;
+  background: #f1f3f7;
+  font-size: 11px;
+}
+
+.loadingStepActive {
+  color: #31528e;
+  background: #edf3ff;
+  font-weight: 650;
+}
+
+.loadingStepDone {
+  color: #0f766e;
+  background: #e7f7f5;
+}
+
+.loadingMessage p {
+  margin: 0 0 0 17px;
+  color: #8a95a8;
+  font-size: 12px;
 }
 
 .loadingDot {
@@ -645,6 +777,31 @@
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.errorActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.retryButton {
+  padding: 6px 10px;
+  border: 1px solid #d58b82;
+  border-radius: 6px;
+  color: #8e332a;
+  background: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.retryButton:hover {
+  border-color: #a23d32;
+  background: #fff8f6;
 }
 
 .disclaimer {

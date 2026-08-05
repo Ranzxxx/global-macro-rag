@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import styles from "./page.module.css";
 
 type Citation = {
@@ -21,6 +21,8 @@ type ChatResponse = {
   risk_analysis: MacroRiskAnalysis | null;
   disclaimer: string;
 };
+
+type ResponseKind = "fact" | "comparison" | "risk";
 
 type GlobalGrowthComparison = {
   forecast_year: number;
@@ -96,6 +98,12 @@ const suggestions = [
   },
 ];
 
+const loadingStages = [
+  "检索报告证据",
+  "校验引用与数值",
+  "组织研究回答",
+];
+
 function renderAnswer(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
@@ -130,6 +138,21 @@ function getRequestError(detail: unknown): RequestError {
     code: null,
     message: "暂时无法完成这次研究请求，请稍后重试。",
   };
+}
+
+function getResponseKind(response: ChatResponse): {
+  kind: ResponseKind;
+  label: string;
+} {
+  if (response.comparison) {
+    return { kind: "comparison", label: "版本比较" };
+  }
+
+  if (response.risk_analysis) {
+    return { kind: "risk", label: "宏观风险" };
+  }
+
+  return { kind: "fact", label: "单一事实" };
 }
 
 function formatChange(change: number): string {
@@ -190,16 +213,138 @@ function RiskAnalysisCard({ analysis }: { analysis: MacroRiskAnalysis }) {
   );
 }
 
+function AssistantMessage({ response }: { response: ChatResponse }) {
+  const [activeCitationId, setActiveCitationId] = useState<string | null>(null);
+  const sourcesRef = useRef<HTMLDetailsElement>(null);
+  const responseKind = getResponseKind(response);
+
+  function focusCitation(sourceId: string) {
+    setActiveCitationId(sourceId);
+    sourcesRef.current?.setAttribute("open", "");
+
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(`citation-${sourceId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  return (
+    <article className={`${styles.message} ${styles.assistantMessage}`}>
+      <div className={styles.assistantHeading}>
+        <span className={styles.assistantAvatar} aria-hidden="true">◈</span>
+        <span>Global Macro Research Assistant</span>
+        <span
+          className={styles.responseType}
+          data-kind={responseKind.kind}
+        >
+          {responseKind.label}
+        </span>
+      </div>
+
+      <div className={styles.answerHeader}>
+        <span className={styles.answerLabel}>核心结论</span>
+        <span>{response.citations.length} 条可核查证据</span>
+      </div>
+
+      <p className={styles.answerText}>{renderAnswer(response.answer)}</p>
+
+      {response.comparison && (
+        <ComparisonCard comparison={response.comparison} />
+      )}
+
+      {response.risk_analysis && (
+        <RiskAnalysisCard analysis={response.risk_analysis} />
+      )}
+
+      <div className={styles.answerMeta}>
+        <span className={styles.groundedBadge}>
+          {response.mode === "grounded"
+            ? "已基于报告证据"
+            : "课程演示数据"}
+        </span>
+        <span>置信度 {response.confidence.toFixed(2)}</span>
+      </div>
+
+      {response.citations.length > 0 && (
+        <div className={styles.evidenceNav} aria-label="证据导航">
+          <span className={styles.evidenceLabel}>快速查看证据</span>
+          {response.citations.map((citation, index) => (
+            <button
+              className={styles.evidenceButton}
+              aria-pressed={activeCitationId === citation.source_id}
+              key={citation.source_id}
+              onClick={() => focusCitation(citation.source_id)}
+              type="button"
+            >
+              证据 {index + 1} · 第 {citation.page_start ?? "?"} 页
+            </button>
+          ))}
+        </div>
+      )}
+
+      <details className={styles.sources} ref={sourcesRef}>
+        <summary>查看来源与证据（{response.citations.length}）</summary>
+        <div className={styles.sourceList}>
+          {response.citations.map((citation, index) => (
+            <a
+              className={`${styles.sourceCard} ${
+                activeCitationId === citation.source_id
+                  ? styles.sourceCardActive
+                  : ""
+              }`}
+              href={citation.url}
+              id={`citation-${citation.source_id}`}
+              key={citation.source_id}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <div className={styles.sourceTopLine}>
+                <span className={styles.sourceTitle}>
+                  证据 {index + 1} · {citation.title}
+                </span>
+                <span>
+                  第 {citation.page_start ?? "?"}
+                  {citation.page_end !== citation.page_start &&
+                    `–${citation.page_end ?? "?"}`} 页 ↗
+                </span>
+              </div>
+              <p>{citation.excerpt}</p>
+            </a>
+          ))}
+        </div>
+      </details>
+
+      <p className={styles.disclaimer}>{response.disclaimer}</p>
+    </article>
+  );
+}
+
 export default function Home() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStageIndex, setLoadingStageIndex] = useState(0);
   const [requestError, setRequestError] = useState<RequestError | null>(null);
   const [failedQuestion, setFailedQuestion] = useState("");
   const [embeddingModelStatus, setEmbeddingModelStatus] =
     useState<EmbeddingModelStatus>("unknown");
   const [reportCatalog, setReportCatalog] =
     useState<ReportCatalogResponse | null>(null);
+
+  useEffect(() => {
+    if (!isLoading) {
+      return;
+    }
+
+    const stageTimer = window.setInterval(() => {
+      setLoadingStageIndex((currentIndex) =>
+        (currentIndex + 1) % loadingStages.length,
+      );
+    }, 1800);
+
+    return () => window.clearInterval(stageTimer);
+  }, [isLoading]);
 
   useEffect(() => {
     async function loadReadiness() {
@@ -256,24 +401,25 @@ export default function Home() {
     return () => window.clearInterval(refreshTimer);
   }, []);
 
-  async function submitQuestion(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const question = input.trim();
+  async function sendQuestion(question: string, appendUserMessage: boolean) {
     if (!question || isLoading) {
       return;
     }
 
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      { id: crypto.randomUUID(), role: "user", content: question },
-    ]);
-    setInput("");
+    if (appendUserMessage) {
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        { id: crypto.randomUUID(), role: "user", content: question },
+      ]);
+      setInput("");
+    }
+
     setRequestError(null);
     setFailedQuestion("");
     if (embeddingModelStatus !== "ready") {
       setEmbeddingModelStatus("loading");
     }
+    setLoadingStageIndex(0);
     setIsLoading(true);
 
     try {
@@ -314,6 +460,11 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  function submitQuestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendQuestion(input.trim(), true);
   }
 
   function startNewResearch() {
@@ -435,71 +586,40 @@ export default function Home() {
             }
 
             const { response } = message;
-            return (
-              <article
-                className={`${styles.message} ${styles.assistantMessage}`}
-                key={message.id}
-              >
-                <div className={styles.assistantHeading}>
-                  <span className={styles.assistantAvatar} aria-hidden="true">◈</span>
-                  <span>Global Macro Research Assistant</span>
-                </div>
-
-                <p className={styles.answerText}>{renderAnswer(response.answer)}</p>
-
-                {response.comparison && (
-                  <ComparisonCard comparison={response.comparison} />
-                )}
-
-                {response.risk_analysis && (
-                  <RiskAnalysisCard analysis={response.risk_analysis} />
-                )}
-
-                <div className={styles.answerMeta}>
-                  <span className={styles.groundedBadge}>
-                    {response.mode === "grounded"
-                      ? "已基于报告证据"
-                      : "课程演示数据"}
-                  </span>
-                  <span>置信度 {response.confidence.toFixed(2)}</span>
-                </div>
-
-                <details className={styles.sources}>
-                  <summary>查看来源与证据（{response.citations.length}）</summary>
-                  <div className={styles.sourceList}>
-                    {response.citations.map((citation) => (
-                      <a
-                        className={styles.sourceCard}
-                        href={citation.url}
-                        key={citation.source_id}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        <div className={styles.sourceTopLine}>
-                          <span className={styles.sourceTitle}>{citation.title}</span>
-                          <span>
-                            第 {citation.page_start ?? "?"}
-                            {citation.page_end !== citation.page_start &&
-                              `–${citation.page_end ?? "?"}`} 页 ↗
-                          </span>
-                        </div>
-                        <p>{citation.excerpt}</p>
-                      </a>
-                    ))}
-                  </div>
-                </details>
-
-                <p className={styles.disclaimer}>{response.disclaimer}</p>
-              </article>
-            );
+            return <AssistantMessage key={message.id} response={response} />;
           })}
 
           {isLoading && (
-            <article className={`${styles.message} ${styles.loadingMessage}`}>
-              <span className={styles.loadingDot} aria-hidden="true" />
-              {embeddingModelStatus === "loading"
-                ? "正在准备本地检索模型，首次查询可能需要一些时间…"
-                : "正在检索报告证据并生成回答…"}
+            <article
+              className={`${styles.message} ${styles.loadingMessage}`}
+              aria-live="polite"
+            >
+              <div className={styles.loadingHeading}>
+                <span className={styles.loadingDot} aria-hidden="true" />
+                <strong>研究处理中</strong>
+                <span>步骤 {loadingStageIndex + 1}/3</span>
+              </div>
+              <div className={styles.loadingSteps}>
+                {loadingStages.map((stage, index) => (
+                  <span
+                    className={
+                      index === loadingStageIndex
+                        ? styles.loadingStepActive
+                        : index < loadingStageIndex
+                          ? styles.loadingStepDone
+                          : styles.loadingStep
+                    }
+                    key={stage}
+                  >
+                    {index < loadingStageIndex ? "✓ " : ""}{stage}
+                  </span>
+                ))}
+              </div>
+              <p>
+                {embeddingModelStatus === "loading"
+                  ? "正在准备本地检索模型，首次查询可能需要一些时间…"
+                  : "系统正在按证据、校验、回答的顺序处理问题…"}
+              </p>
             </article>
           )}
 
@@ -525,16 +645,25 @@ export default function Home() {
               )}
 
               {failedQuestion && (
-                <button
-                  className={styles.restoreQuestionButton}
-                  onClick={() => {
-                    setInput(failedQuestion);
-                    setRequestError(null);
-                  }}
-                  type="button"
-                >
-                  将问题填回输入框
-                </button>
+                <div className={styles.errorActions}>
+                  <button
+                    className={styles.retryButton}
+                    onClick={() => void sendQuestion(failedQuestion, false)}
+                    type="button"
+                  >
+                    重新尝试
+                  </button>
+                  <button
+                    className={styles.restoreQuestionButton}
+                    onClick={() => {
+                      setInput(failedQuestion);
+                      setRequestError(null);
+                    }}
+                    type="button"
+                  >
+                    将问题填回输入框
+                  </button>
+                </div>
               )}
             </section>
           )}
