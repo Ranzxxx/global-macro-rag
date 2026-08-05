@@ -52,6 +52,7 @@
 | 小型评测数据 | `--validate-only` 已验证 15 条问题、9 份报告，哈希、chunk 数和 embedding 数与快照一致。 |
 | 真实 DeepSeek 基线 | 全量原始运行 8/15；按最终评分规则重评分为 10/15（66.67%）；3 条修正后重点用例复核为 3/3。 |
 | 评测问题修复验证 | 修复相关 focused tests 为 `12 passed`；`compileall backend` 通过；导入 `backend.app.main` 时未提前加载 Torch。 |
+| 修复后真实链路 | PostgreSQL 健康；完整后端测试 `32 passed`；版本比较与 OECD Interim 补测 `3/3`，此前同批 IMF 单事实和 BIS 风险均通过。 |
 
 测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
 

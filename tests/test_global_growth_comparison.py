@@ -24,8 +24,8 @@ def test_extract_world_2026_forecast_returns_none_without_forecast_table() -> No
 def test_extract_world_2026_forecast_reads_oecd_interim_world_row() -> None:
     content = (
         "Table 1. Global growth is expected to moderate. "
-        "2025 Interim EO projections Difference from December EO "
-        "Interim EO projections Difference from December EO "
+        "2025 Interim EO\nprojections Difference from December EO "
+        "Interim EO\nprojections Difference from December EO "
         "World 3.3 2.9 0.0 3.0 -0.1"
     )
 

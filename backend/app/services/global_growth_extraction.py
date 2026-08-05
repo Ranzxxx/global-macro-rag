@@ -40,7 +40,8 @@ def extract_world_2026_forecast(content: str) -> float | None:
         if match is not None:
             return float(match.group("forecast_2026"))
 
-    if "interim eo projections" not in lowered:
+    normalized = " ".join(lowered.split())
+    if "interim eo projections" not in normalized:
         return None
 
     oecd_match = _OECD_INTERIM_WORLD_ROW_PATTERN.search(content)
