@@ -510,8 +510,12 @@ export default function Home() {
                     ? "研究数据库暂不可用"
                     : requestError.code === "report_selection_required"
                       ? "请先选择具体报告"
+                      : requestError.code === "comparison_evidence_unavailable"
+                        ? "暂未找到足够的比较证据"
+                        : requestError.code === "model_service_unavailable"
+                          ? "研究模型暂时不可用"
                     : "本次研究请求未完成"}
-              </p>
+                </p>
               <p>{requestError.message}</p>
 
               {requestError.code === "research_database_unavailable" && (

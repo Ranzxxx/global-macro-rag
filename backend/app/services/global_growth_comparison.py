@@ -1,4 +1,3 @@
-import re
 from dataclasses import dataclass
 
 from backend.app.schemas import Citation
@@ -8,16 +7,11 @@ from backend.app.services.hybrid_search import (
 )
 from backend.app.services.report_filter import ReportFilter
 from backend.app.services.report_search import DatabaseSettings
-
-
-# 表格中 World 行前五列依次是：
-# 2023、2024、2025e、2026f、2027f。
-_WORLD_ROW_PATTERN = re.compile(
-    r"\bWorld\s+"
-    r"\d+(?:\.\d+)?\s+"  # 2023
-    r"\d+(?:\.\d+)?\s+"  # 2024
-    r"\d+(?:\.\d+)?\s+"  # 2025e
-    r"(?P<forecast_2026>\d+(?:\.\d+)?)"  # 2026f
+from backend.app.services.global_growth_extraction import (
+    extract_world_2026_forecast,
+)
+from backend.app.services.global_growth_errors import (
+    GlobalGrowthEvidenceUnavailableError,
 )
 
 @dataclass(frozen=True)
@@ -36,19 +30,6 @@ class GlobalGrowthComparison:
     older: GlobalGrowthForecast
     newer: GlobalGrowthForecast
     change_percentage_points: float
-
-
-def extract_world_2026_forecast(content: str) -> float | None:
-    """从包含年度预测表的 chunk 中提取 World 的 2026f 数值。"""
-    # 防止在不含年度预测列的普通段落中误匹配 World。
-    if "2026f" not in content:
-        return None
-
-    match = _WORLD_ROW_PATTERN.search(content)
-    if not match:
-        return None
-
-    return float(match.group("forecast_2026"))
 
 
 def build_citation(result: HybridSearchResult) -> Citation:
@@ -95,25 +76,77 @@ class GlobalGrowthComparisonService:
                 f"{report_version} 版本的 2026 年全球 GDP "
                 "增长预测是多少？"
             ),
-            limit=5,
-            candidate_limit=10,
+            limit=10,
+            candidate_limit=20,
         )
 
-        for result in results:
-            value_percent = extract_world_2026_forecast(result.content)
+        value = self._find_forecast(results)
+        if value is not None:
+            result = next(
+                result
+                for result in results
+                if extract_world_2026_forecast(result.content) is not None
+            )
+            return GlobalGrowthForecast(
+                report_version=report_version,
+                forecast_year=2026,
+                value_percent=value,
+                citation=build_citation(result),
+            )
 
-            if value_percent is not None:
+        # 表格问题对自然语言语义检索较敏感；未命中时追加面向表头和
+        # World 行的全文+向量检索。候选上限为 20，仍受数据库服务边界限制。
+        fallback_queries = (
+            (
+                f"{report_filter.institution} {report_filter.report_series} "
+                f"{report_version} World 2026f growth forecast",
+                '"World" "2026f"',
+            ),
+            (
+                f"{report_filter.institution} {report_filter.report_series} "
+                f"{report_version} World 2026 growth table",
+                "World 2026 growth",
+            ),
+        )
+
+        for semantic_query, keyword_query in fallback_queries:
+            fallback_results = self._hybrid_search.search_reports(
+                semantic_query=semantic_query,
+                keyword_query=keyword_query,
+                institution=report_filter.institution,
+                report_series=report_filter.report_series,
+                report_version=report_version,
+                limit=20,
+                candidate_limit=20,
+            )
+            value = self._find_forecast(fallback_results)
+            if value is not None:
+                result = next(
+                    result
+                    for result in fallback_results
+                    if extract_world_2026_forecast(result.content) is not None
+                )
                 return GlobalGrowthForecast(
                     report_version=report_version,
                     forecast_year=2026,
-                    value_percent=value_percent,
+                    value_percent=value,
                     citation=build_citation(result),
                 )
 
-        raise LookupError(
+        raise GlobalGrowthEvidenceUnavailableError(
             f"未在 {report_version} 的检索证据中找到 "
             "2026 年 World 增长预测表格。"
         )
+
+    @staticmethod
+    def _find_forecast(
+        results: list[HybridSearchResult],
+    ) -> float | None:
+        for result in results:
+            value_percent = extract_world_2026_forecast(result.content)
+            if value_percent is not None:
+                return value_percent
+        return None
 
     def compare_2026_forecasts(
         self,

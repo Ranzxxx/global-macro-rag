@@ -23,7 +23,7 @@
     -> ChatResponse：answer、citations、confidence、mode、comparison、disclaimer
 ```
 
-版本比较路线在应用层确定两个报告版本，并由代码提取 `World` 行的 2026f 数值；百分点变化由代码计算，避免模型自行计算。
+版本比较路线在应用层确定两个报告版本，并由代码提取 `World` 行的 2026f 数值；OECD Interim 的 `World` 表格行也由独立确定性解析器提取 2026 列；百分点变化由代码计算，避免模型自行计算。表格未召回时返回稳定的业务错误，不泄漏为 HTTP 500。
 
 ## 3. 当前路由
 
@@ -74,6 +74,8 @@ not_loaded -> loading -> ready
 - `research_database_unavailable`：PostgreSQL 无法连接；
 - `embedding_model_unavailable`：BGE-M3 初始化失败；
 - `agent_budget_exceeded`：Agent 运行预算耗尽。
+- `comparison_evidence_unavailable`：版本比较没有找到足够的确定性表格证据；
+- `model_service_unavailable`：模型有限重试后仍不可用。
 
 ## 6. 数据层
 
@@ -92,6 +94,8 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 ## 7. API 与前端
 
 `backend/app/schemas.py` 定义 `ChatRequest`、`Citation`、`GlobalGrowthComparison` 和 `ChatResponse`。前端通过 `NEXT_PUBLIC_API_BASE_URL` 请求后端，默认地址为 `http://127.0.0.1:8000`。
+
+受控 Agent 的单事实 validator 会清空 `comparison` 和 `risk_analysis`，确保模型不能把其他路线的结构化字段带入单事实响应。模型 API 错误和瞬态结构化输出错误使用有限重试；重试耗尽后由 API 返回 `model_service_unavailable` 和 HTTP 503。
 
 前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片、结构化风险卡片和固定免责声明。前端已通过 `npm run lint` 与 `npm run build`。
 

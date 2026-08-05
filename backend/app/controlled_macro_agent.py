@@ -13,6 +13,10 @@ from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from backend.app.schemas import ChatResponse, Citation
+from backend.app.model_runtime import run_with_transient_retry
+from backend.app.services.global_growth_extraction import (
+    extract_world_2026_forecast,
+)
 from backend.app.services.query_planner import build_single_fact_search_plan
 from backend.app.services.report_search import DatabaseSettings
 from functools import lru_cache
@@ -100,6 +104,7 @@ controlled_macro_agent: Agent[ControlledMacroDeps, ChatResponse] = Agent(
         "如果证据不足，必须明确说明无法确认。"
         "mode 必须为 grounded。"
         "有证据时，citations 必须引用提供给你的 source_id。"
+        "这是单事实路线；comparison 和 risk_analysis 必须为 null。"
         "免责声明必须是：内容仅供研究参考，不构成投资建议。"
     ),
 )
@@ -148,7 +153,9 @@ def validate_controlled_answer(
             raise ModelRetry("没有证据时 citations 必须为空。")
         if output.confidence > 0.2:
             raise ModelRetry("没有证据时 confidence 不得超过 0.2。")
-        return output
+        return output.model_copy(
+            update={"comparison": None, "risk_analysis": None},
+        )
 
     if not output.citations:
         raise ModelRetry("有检索证据时必须至少引用一个来源。")
@@ -175,8 +182,34 @@ def validate_controlled_answer(
     ]
 
     return output.model_copy(
-        update={"citations": canonical_citations},
+        update={
+            "citations": canonical_citations,
+            "comparison": None,
+            "risk_analysis": None,
+        },
     )
+
+
+def build_deterministic_growth_answer(
+    evidence: list["HybridSearchResult"],
+) -> ChatResponse | None:
+    """对明确的 World 预测表格直接返回确定性数值回答。"""
+    for result in evidence:
+        value_percent = extract_world_2026_forecast(result.content)
+        if value_percent is None:
+            continue
+
+        source_id = build_source_id(result)
+        citation = build_deps([result]).citations_by_id[source_id]
+        return ChatResponse(
+            answer=f"2026 年全球 GDP 增长预测为 {value_percent:.1f}%。",
+            citations=[citation],
+            confidence=0.98,
+            mode="grounded",
+            disclaimer="内容仅供研究参考，不构成投资建议。",
+        )
+
+    return None
 
 @lru_cache(maxsize=1)
 def get_hybrid_search_service() -> "HybridSearchService":
@@ -204,11 +237,17 @@ async def answer_single_fact_question(
         f"version={plan.report_version!r}"
     )
 
-    result = await controlled_macro_agent.run(
-        question,
-        deps=build_deps(evidence),
-        # 没有 Tool；正常只需一次模型请求。
-        usage_limits=UsageLimits(request_limit=3),
+    deterministic_answer = build_deterministic_growth_answer(evidence)
+    if deterministic_answer is not None:
+        return deterministic_answer
+
+    result = await run_with_transient_retry(
+        lambda: controlled_macro_agent.run(
+            question,
+            deps=build_deps(evidence),
+            # 没有 Tool；正常只需一次模型请求。
+            usage_limits=UsageLimits(request_limit=3),
+        ),
     )
     return result.output
 

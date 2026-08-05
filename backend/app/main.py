@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 
 from backend.app.controlled_macro_agent import answer_single_fact_question
 from backend.app.controlled_risk_agent import answer_macro_risk_question
@@ -14,6 +14,9 @@ from backend.app.services.query_planner import (
 )
 from backend.app.version_comparison import (
     answer_global_growth_version_comparison,
+)
+from backend.app.services.global_growth_errors import (
+    GlobalGrowthEvidenceUnavailableError,
 )
 import psycopg
 from backend.app.services.report_search import DatabaseSettings, ReportSearchService
@@ -173,6 +176,17 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 "message": str(exc),
             },
         ) from exc
+    except GlobalGrowthEvidenceUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "comparison_evidence_unavailable",
+                "message": (
+                    "没有检索到足以完成版本比较的确定性增长预测表格，"
+                    "请检查报告版本或稍后重试。"
+                ),
+            },
+        ) from exc
     except psycopg.OperationalError as exc:
         # 数据库是 RAG 检索的必要依赖。连接失败时，
         # 返回稳定、可供前端识别的错误，而不暴露数据库堆栈。
@@ -194,5 +208,13 @@ async def chat(request: ChatRequest) -> ChatResponse:
             detail={
                 "code": "agent_budget_exceeded",
                 "message":"本次研究步骤超过系统预算。请缩小问题范围后重试。",
+            },
+        ) from exc
+    except AgentRunError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "model_service_unavailable",
+                "message": "研究模型暂时不可用，请稍后重试。",
             },
         ) from exc

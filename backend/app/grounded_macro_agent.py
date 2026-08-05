@@ -10,6 +10,7 @@ from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from backend.app.schemas import ChatResponse, Citation
+from backend.app.model_runtime import run_with_transient_retry
 from backend.app.services.report_search import (
     DatabaseSettings,
     ReportSearchService,
@@ -219,10 +220,12 @@ def build_grounded_deps() -> GroundedMacroDeps:
 async def answer_grounded_question(question: str) -> ChatResponse:
     """供后续 FastAPI 路由调用的真实 RAG 应用层函数。"""
 
-    result = await grounded_macro_agent.run(
-        question,
-        deps=build_grounded_deps(),
-        usage_limits=RUN_USAGE_LIMITS,
+    result = await run_with_transient_retry(
+        lambda: grounded_macro_agent.run(
+            question,
+            deps=build_grounded_deps(),
+            usage_limits=RUN_USAGE_LIMITS,
+        ),
     )
     return result.output
 

@@ -1,0 +1,37 @@
+"""模型调用的有限重试和运行时边界。"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import TypeVar
+
+from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
+
+
+T = TypeVar("T")
+
+
+async def run_with_transient_retry(
+    operation: Callable[[], Awaitable[T]],
+    *,
+    max_attempts: int = 2,
+    retry_delay_seconds: float = 0.25,
+) -> T:
+    """对模型 API 错误和瞬态输出错误做有限重试。
+
+    不捕获业务异常或资源预算异常；重试耗尽后保留原始异常，交由 API
+    层转换为稳定的用户可见错误。
+    """
+    if max_attempts < 1:
+        raise ValueError("max_attempts 必须至少为 1。")
+
+    for attempt in range(max_attempts):
+        try:
+            return await operation()
+        except (ModelAPIError, UnexpectedModelBehavior):
+            if attempt == max_attempts - 1:
+                raise
+            await asyncio.sleep(retry_delay_seconds * (2**attempt))
+
+    raise AssertionError("模型操作循环不应正常结束。")

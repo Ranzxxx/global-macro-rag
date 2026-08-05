@@ -42,6 +42,9 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 - `query_planner.py`：识别问题类型并生成受控查询计划；
 - `controlled_macro_agent.py`：基于固定证据生成 grounded 回答；
 - `version_comparison.py`：版本比较 API 适配；
+- `model_runtime.py`：模型 API 和瞬态结构化输出的有限重试；
+- `services/global_growth_extraction.py`：`2026f` 与 OECD Interim 表格的确定性增长数字抽取；
+- `services/global_growth_errors.py`：版本比较证据不足的稳定业务异常；
 - `report_search.py`：PostgreSQL 全文检索；
 - `vector_search.py`：BGE-M3 embedding 和 pgvector 检索；
 - `hybrid_search.py`：全文、向量和 RRF；
@@ -67,6 +70,8 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 - 数据库连接错误 → `research_database_unavailable` + HTTP 503；
 - BGE-M3 初始化错误 → `embedding_model_unavailable` + HTTP 503；
 - Agent 预算耗尽 → `agent_budget_exceeded` + HTTP 503。
+- 版本比较证据不足 → `comparison_evidence_unavailable` + HTTP 422；
+- 模型有限重试后仍失败 → `model_service_unavailable` + HTTP 503。
 
 前端按错误码显示恢复提示，数据库错误会提示 `docker compose up -d`，模型首次加载会显示准备状态。
 
@@ -87,7 +92,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 
 用户决定第一版评测固定当前 9 份报告和 15 条问题，区域路线完成后再加入区域问题。当前顺序为：
 
-1. 根据小型评测基线修复版本比较、结构化输出和表格数值抽取；
+1. 使用真实 DeepSeek 重跑修复后的 15 条基线，并增加多次运行稳定率；
 2. 9 份报告批量入库的幂等集成复验；
 3. 区域分析和结构化指标路线，并新增区域评测问题；
 4. 用户上传私有 PDF 和权限隔离；

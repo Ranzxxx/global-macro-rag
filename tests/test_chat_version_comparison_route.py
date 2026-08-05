@@ -2,6 +2,9 @@ from fastapi.testclient import TestClient
 
 from backend.app import main
 from backend.app.schemas import ChatResponse, Citation
+from backend.app.services.global_growth_errors import (
+    GlobalGrowthEvidenceUnavailableError,
+)
 
 
 def test_chat_uses_comparison_route_when_two_versions_are_given(
@@ -64,3 +67,38 @@ def test_chat_uses_comparison_route_when_two_versions_are_given(
     assert response.status_code == 200
     assert response.json()["confidence"] == 0.95
     assert len(response.json()["citations"]) == 2
+
+
+def test_chat_maps_missing_comparison_evidence_to_stable_error(
+    monkeypatch,
+) -> None:
+    async def raise_missing_evidence(question: str) -> ChatResponse:
+        raise GlobalGrowthEvidenceUnavailableError("table not found")
+
+    monkeypatch.setattr(
+        main,
+        "answer_global_growth_version_comparison",
+        raise_missing_evidence,
+    )
+
+    client = TestClient(main.app, raise_server_exceptions=False)
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": (
+                "比较 World Bank Global Economic Prospects 2026-01 和 "
+                "2026-06 两版对 2026 年全球 GDP 增长的预测。"
+            )
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": {
+            "code": "comparison_evidence_unavailable",
+            "message": (
+                "没有检索到足以完成版本比较的确定性增长预测表格，"
+                "请检查报告版本或稍后重试。"
+            ),
+        }
+    }
