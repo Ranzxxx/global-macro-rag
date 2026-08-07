@@ -4,6 +4,16 @@
 它不会调用 DeepSeek，也不会写入数据库。
 """
 
+import os
+
+import pytest
+
+if os.getenv("RUN_INTEGRATION_TESTS") != "1":
+    pytest.skip(
+        "需要 Docker PostgreSQL 和本地语料；设置 RUN_INTEGRATION_TESTS=1 后执行。",
+        allow_module_level=True,
+    )
+
 from backend.app.services.report_search import (
     DatabaseSettings,
     ReportSearchService,

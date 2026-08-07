@@ -14,6 +14,9 @@ data/raw/*.pdf
 data/raw/*.part
 data/processed/
 
+# Local-only interview preparation; do not commit to GitHub.
+doc/PROJECT_INTERVIEW_QUESTIONS.md
+
 scripts/.dev-processes.json
 
 learning

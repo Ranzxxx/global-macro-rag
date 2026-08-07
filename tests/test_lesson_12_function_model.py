@@ -1,3 +1,4 @@
+import pytest
 from pydantic_ai import (
     ModelMessage,
     ModelResponse,
@@ -7,10 +8,12 @@ from pydantic_ai import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from learning.lesson_11_testable_agent import (
-    MacroReportService,
-    macro_agent,
+lesson = pytest.importorskip(
+    "learning.lesson_11_testable_agent",
+    reason="本地课程目录 learning/ 不随公共仓库分发。",
 )
+MacroReportService = lesson.MacroReportService
+macro_agent = lesson.macro_agent
 
 # 阻止测试意外发送真实模型请求。
 models.ALLOW_MODEL_REQUESTS = False

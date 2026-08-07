@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend
 
-## Getting Started
+这是 Global Macro Research Assistant 的 Next.js 前端研究工作台。项目整体说明、数据库启动、报告入库和后端测试请先阅读根目录 [README.md](../README.md)。
 
-First, run the development server:
+## 本地运行
 
-```bash
+在项目根目录启动后端和 Docker PostgreSQL，然后在 `frontend` 目录执行：
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+浏览器打开 <http://localhost:3000>。默认 API 地址为 `http://127.0.0.1:8000`；需要时修改 `.env.local` 中的 `NEXT_PUBLIC_API_BASE_URL`。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+可用命令：
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run dev
+npm run lint
+npm run build
+npm run start
+```
 
-## Learn More
+## 前端职责
 
-To learn more about Next.js, take a look at the following resources:
+- 展示聊天回答、回答类型、加载状态、错误恢复提示和固定免责声明；
+- 展示来源折叠、页码引用、版本比较卡片和结构化风险卡片；
+- 提供固定视口的研究工作台和左侧会话管理；
+- 在当前浏览器 origin 的 `localStorage` 中保存会话、消息、标题和更新时间。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+前端不连接 PostgreSQL，不读取 `.env` 中的服务端密钥，也不复制后端检索、数值计算和证据回填规则。当前 `localStorage` 历史只保证界面展示和恢复，后端尚未通过 `conversation_id` 使用这些历史消息。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 验证
 
-## Deploy on Vercel
+提交前执行：
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```powershell
+npm run lint
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+后端、Docker 和评测命令请按照根目录 README 执行。当前仓库使用 Next.js 16 和 React 19，修改路由、布局或异步 API 行为时应同时检查项目中的 `AGENTS.md` 约定。

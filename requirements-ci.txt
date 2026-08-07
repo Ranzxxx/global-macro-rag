@@ -1,0 +1,5 @@
+# CI install set for Python 3.12. Runtime versions are pinned in requirements.in.
+-r requirements.in
+
+httpx==0.28.1
+pytest==9.1.1
