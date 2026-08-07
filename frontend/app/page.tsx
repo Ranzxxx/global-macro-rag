@@ -1,6 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import styles from "./page.module.css";
 
 type Citation = {
@@ -48,6 +54,15 @@ type MacroRiskAnalysis = {
 type ChatMessage =
   | { id: string; role: "user"; content: string }
   | { id: string; role: "assistant"; response: ChatResponse };
+
+type Conversation = {
+  id: string;
+  title: string;
+  titleSource: "auto" | "manual";
+  messages: ChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+};
 
 type RequestError = {
   code: string | null;
@@ -103,6 +118,114 @@ const loadingStages = [
   "校验引用与数值",
   "组织研究回答",
 ];
+
+const CONVERSATION_STORAGE_KEY = "global-macro-rag:conversations:v1";
+const DEFAULT_CONVERSATION_TITLE = "新建研究";
+const CONVERSATION_TITLE_LIMIT = 36;
+
+function createConversation(): Conversation {
+  const now = new Date().toISOString();
+
+  return {
+    id: crypto.randomUUID(),
+    title: DEFAULT_CONVERSATION_TITLE,
+    titleSource: "auto",
+    messages: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createConversationTitle(question: string): string {
+  const normalizedQuestion = question.trim().replace(/\s+/g, " ");
+
+  if (!normalizedQuestion) {
+    return DEFAULT_CONVERSATION_TITLE;
+  }
+
+  const characters = Array.from(normalizedQuestion);
+  return characters.length > CONVERSATION_TITLE_LIMIT
+    ? `${characters.slice(0, CONVERSATION_TITLE_LIMIT).join("")}…`
+    : normalizedQuestion;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isStoredCitation(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.source_id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.url === "string" &&
+    (typeof value.page_start === "number" || value.page_start === null) &&
+    (typeof value.page_end === "number" || value.page_end === null) &&
+    typeof value.excerpt === "string"
+  );
+}
+
+function isStoredResponse(value: unknown): value is ChatResponse {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.answer === "string" &&
+    Array.isArray(value.citations) &&
+    value.citations.every(isStoredCitation) &&
+    typeof value.confidence === "number" &&
+    (value.mode === "demo" || value.mode === "grounded") &&
+    (value.comparison === null || isRecord(value.comparison)) &&
+    (value.risk_analysis === null || isRecord(value.risk_analysis)) &&
+    typeof value.disclaimer === "string"
+  );
+}
+
+function isStoredChatMessage(value: unknown): value is ChatMessage {
+  if (!isRecord(value) || typeof value.id !== "string") {
+    return false;
+  }
+
+  if (value.role === "user") {
+    return typeof value.content === "string";
+  }
+
+  return value.role === "assistant" && isStoredResponse(value.response);
+}
+
+function isStoredConversation(value: unknown): value is Conversation {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    (value.titleSource === "auto" || value.titleSource === "manual") &&
+    Array.isArray(value.messages) &&
+    value.messages.every(isStoredChatMessage) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function readStoredConversations(): Conversation[] {
+  try {
+    const raw = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isStoredConversation) : [];
+  } catch {
+    return [];
+  }
+}
 
 function renderAnswer(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/).map((part, index) => {
@@ -322,7 +445,11 @@ function AssistantMessage({ response }: { response: ChatResponse }) {
 
 export default function Home() {
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [isStorageReady, setIsStorageReady] = useState(false);
+  const [editingConversationId, setEditingConversationId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStageIndex, setLoadingStageIndex] = useState(0);
   const [requestError, setRequestError] = useState<RequestError | null>(null);
@@ -331,6 +458,45 @@ export default function Home() {
     useState<EmbeddingModelStatus>("unknown");
   const [reportCatalog, setReportCatalog] =
     useState<ReportCatalogResponse | null>(null);
+
+  const activeConversation = conversations.find(
+    (conversation) => conversation.id === activeConversationId,
+  );
+  const messages = activeConversation?.messages ?? [];
+  const sortedConversations = [...conversations].sort((left, right) =>
+    right.updatedAt.localeCompare(left.updatedAt),
+  );
+
+  useEffect(() => {
+    const hydrationTimer = window.setTimeout(() => {
+      const storedConversations = readStoredConversations();
+      const nextConversations =
+        storedConversations.length > 0
+          ? storedConversations
+          : [createConversation()];
+
+      setConversations(nextConversations);
+      setActiveConversationId(nextConversations[0].id);
+      setIsStorageReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(hydrationTimer);
+  }, []);
+
+  useEffect(() => {
+    if (!isStorageReady) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        CONVERSATION_STORAGE_KEY,
+        JSON.stringify(conversations),
+      );
+    } catch {
+      // localStorage 不可用时仍保留当前页面会话，不阻断研究请求。
+    }
+  }, [conversations, isStorageReady]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -402,15 +568,41 @@ export default function Home() {
   }, []);
 
   async function sendQuestion(question: string, appendUserMessage: boolean) {
-    if (!question || isLoading) {
+    const normalizedQuestion = question.trim();
+    const conversationId = activeConversationId;
+
+    if (!normalizedQuestion || !conversationId || !isStorageReady || isLoading) {
       return;
     }
 
     if (appendUserMessage) {
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        { id: crypto.randomUUID(), role: "user", content: question },
-      ]);
+      setConversations((currentConversations) =>
+        currentConversations.map((conversation) => {
+          if (conversation.id !== conversationId) {
+            return conversation;
+          }
+
+          const shouldGenerateTitle =
+            conversation.messages.length === 0 &&
+            conversation.titleSource === "auto";
+
+          return {
+            ...conversation,
+            title: shouldGenerateTitle
+              ? createConversationTitle(normalizedQuestion)
+              : conversation.title,
+            messages: [
+              ...conversation.messages,
+              {
+                id: crypto.randomUUID(),
+                role: "user",
+                content: normalizedQuestion,
+              },
+            ],
+            updatedAt: new Date().toISOString(),
+          };
+        }),
+      );
       setInput("");
     }
 
@@ -426,7 +618,7 @@ export default function Home() {
       const response = await fetch(`${API_BASE_URL}/api/v1/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question: normalizedQuestion }),
       });
 
       const payload = (await response.json()) as ChatResponse & {
@@ -436,7 +628,7 @@ export default function Home() {
       if (!response.ok) {
         const requestError = getRequestError(payload.detail);
         setRequestError(requestError);
-        setFailedQuestion(question);
+        setFailedQuestion(normalizedQuestion);
         if (requestError.code === "embedding_model_unavailable") {
           setEmbeddingModelStatus("failed");
         }
@@ -444,10 +636,24 @@ export default function Home() {
       }
 
       setEmbeddingModelStatus("ready");
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        { id: crypto.randomUUID(), role: "assistant", response: payload },
-      ]);
+      setConversations((currentConversations) =>
+        currentConversations.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+                ...conversation,
+                messages: [
+                  ...conversation.messages,
+                  {
+                    id: crypto.randomUUID(),
+                    role: "assistant",
+                    response: payload,
+                  },
+                ],
+                updatedAt: new Date().toISOString(),
+              }
+            : conversation,
+        ),
+      );
     } catch (error) {
       setRequestError({
         code: null,
@@ -456,7 +662,7 @@ export default function Home() {
             ? error.message
             : "暂时无法完成这次研究请求，请稍后重试。",
       });
-      setFailedQuestion(question);
+      setFailedQuestion(normalizedQuestion);
     } finally {
       setIsLoading(false);
     }
@@ -468,10 +674,110 @@ export default function Home() {
   }
 
   function startNewResearch() {
+    if (isLoading || !isStorageReady) {
+      return;
+    }
+
+    const newConversation = createConversation();
+    setConversations((currentConversations) => [
+      newConversation,
+      ...currentConversations,
+    ]);
+    setActiveConversationId(newConversation.id);
     setInput("");
-    setMessages([]);
     setRequestError(null);
     setFailedQuestion("");
+    setEditingConversationId(null);
+  }
+
+  function switchConversation(conversationId: string) {
+    if (isLoading || conversationId === activeConversationId) {
+      return;
+    }
+
+    setActiveConversationId(conversationId);
+    setInput("");
+    setRequestError(null);
+    setFailedQuestion("");
+    setEditingConversationId(null);
+  }
+
+  function startEditingTitle(conversation: Conversation) {
+    if (isLoading) {
+      return;
+    }
+
+    setEditingConversationId(conversation.id);
+    setEditingTitle(conversation.title);
+  }
+
+  function cancelEditingTitle() {
+    setEditingConversationId(null);
+    setEditingTitle("");
+  }
+
+  function saveEditingTitle() {
+    if (!editingConversationId) {
+      return;
+    }
+
+    const nextTitle = editingTitle.trim();
+    if (!nextTitle) {
+      cancelEditingTitle();
+      return;
+    }
+
+    setConversations((currentConversations) =>
+      currentConversations.map((conversation) =>
+        conversation.id === editingConversationId
+          ? {
+              ...conversation,
+              title: nextTitle,
+              titleSource: "manual",
+              updatedAt: new Date().toISOString(),
+            }
+          : conversation,
+      ),
+    );
+    cancelEditingTitle();
+  }
+
+  function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveEditingTitle();
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancelEditingTitle();
+    }
+  }
+
+  function deleteConversation(conversationId: string) {
+    if (isLoading || !isStorageReady) {
+      return;
+    }
+
+    const remainingConversations = conversations.filter(
+      (conversation) => conversation.id !== conversationId,
+    );
+
+    if (remainingConversations.length === 0) {
+      const replacementConversation = createConversation();
+      setConversations([replacementConversation]);
+      setActiveConversationId(replacementConversation.id);
+    } else {
+      setConversations(remainingConversations);
+      if (conversationId === activeConversationId) {
+        setActiveConversationId(remainingConversations[0].id);
+      }
+    }
+
+    setInput("");
+    setRequestError(null);
+    setFailedQuestion("");
+    setEditingConversationId(null);
   }
 
   return (
@@ -484,12 +790,95 @@ export default function Home() {
 
         <button
           className={styles.newResearchButton}
+          disabled={isLoading || !isStorageReady}
           onClick={startNewResearch}
           type="button"
         >
           <span aria-hidden="true">＋</span>
           新建研究
         </button>
+
+        <section className={styles.sessionSection}>
+          <p className={styles.sidebarLabel}>研究会话</p>
+          <div className={styles.conversationList}>
+            {sortedConversations.map((conversation) => {
+              const isActive = conversation.id === activeConversationId;
+              const isEditing = conversation.id === editingConversationId;
+
+              return (
+                <div
+                  className={`${styles.conversationRow} ${
+                    isActive ? styles.conversationRowActive : ""
+                  }`}
+                  key={conversation.id}
+                >
+                  {isEditing ? (
+                    <form
+                      className={styles.titleEditor}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        saveEditingTitle();
+                      }}
+                    >
+                      <input
+                        aria-label="编辑会话标题"
+                        autoFocus
+                        onChange={(event) => setEditingTitle(event.target.value)}
+                        onKeyDown={handleTitleKeyDown}
+                        onBlur={saveEditingTitle}
+                        type="text"
+                        value={editingTitle}
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      aria-current={isActive ? "page" : undefined}
+                      className={styles.historyItem}
+                      disabled={isLoading || !isStorageReady}
+                      onClick={() => switchConversation(conversation.id)}
+                      title={conversation.title}
+                      type="button"
+                    >
+                      <span className={styles.conversationTitle}>
+                        {conversation.title}
+                      </span>
+                      <span className={styles.conversationMeta}>
+                        {conversation.messages.length > 0
+                          ? `${conversation.messages.length} 条消息`
+                          : "空白研究"}
+                      </span>
+                    </button>
+                  )}
+
+                  {!isEditing && (
+                    <div className={styles.conversationActions}>
+                      <button
+                        aria-label={`重命名会话：${conversation.title}`}
+                        className={styles.conversationAction}
+                        disabled={isLoading || !isStorageReady}
+                        onClick={() => startEditingTitle(conversation)}
+                        title="重命名"
+                        type="button"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        aria-label={`删除会话：${conversation.title}`}
+                        className={styles.conversationAction}
+                        disabled={isLoading || !isStorageReady}
+                        onClick={() => deleteConversation(conversation.id)}
+                        title="删除"
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
         <section className={styles.sidebarSection}>
           <p className={styles.sidebarLabel}>示例问题</p>
