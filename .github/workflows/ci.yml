@@ -17,6 +17,11 @@ jobs:
     env:
       # Tests replace model calls with fakes; this is only for settings validation.
       DEEPSEEK_API_KEY: ci-placeholder
+      POSTGRES_DB: global_macro_ci
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-placeholder
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

@@ -145,6 +145,14 @@ python -m pytest tests -q
 python -m compileall backend ingestion scripts
 ```
 
+上面的默认测试不要求 PostgreSQL 或真实模型。需要验证真实数据库检索时，先启动 Docker 并准备语料，再执行：
+
+```powershell
+$env:RUN_INTEGRATION_TESTS = "1"
+python -m pytest tests/test_report_search_integration.py -q
+Remove-Item Env:RUN_INTEGRATION_TESTS
+```
+
 前端质量检查：
 
 ```powershell

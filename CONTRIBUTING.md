@@ -77,6 +77,8 @@ npm run build
 python scripts/verify_corpus_ingestion.py --repeat 2
 ```
 
+真实数据库检索测试默认跳过；准备好 Docker 和本地语料后，设置 `RUN_INTEGRATION_TESTS=1` 再运行 `tests/test_report_search_integration.py`。
+
 涉及小型评测时，先运行 `--validate-only`，再说明真实模型运行的模型、代码版本、语料快照、结果和外部依赖。普通单元测试不应要求真实 DeepSeek。
 
 ## Pull Request 要求
