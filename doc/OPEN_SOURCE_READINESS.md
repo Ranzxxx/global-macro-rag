@@ -40,6 +40,7 @@
 | 语料分发 | PDF 不进入 Git，依赖官方来源重新准备 | 全新克隆不能仅靠 Git 文件恢复全部原始语料 |
 | Python 依赖 | `environment.yml` 锁定当前 Windows/Python 3.12 Conda 导出；`requirements-ci.txt` 固定 CI 安装集 | 其他操作系统仍需单独验证；模型栈可能需要平台专用 wheel |
 | CI | `.github/workflows/ci.yml` 已建立 | CI 不启动 PostgreSQL、不调用 DeepSeek、不执行真实语料评测 |
+| 本地课程目录 | `learning/` 保持本地忽略；课程测试在公开克隆中通过 `importorskip` 跳过 | 公共仓库只覆盖产品代码和产品测试，不包含个人课程练习 |
 | 许可证 | `LICENSE` 已添加 MIT License，版权署名为 `Ranzxxx` | 项目代码可按 MIT 条款使用；外部报告资料仍需单独确认许可 |
 
 ## 建议发布顺序

@@ -1,10 +1,13 @@
+import pytest
 from pydantic_ai import models
 from pydantic_ai.models.test import TestModel
 
-from learning.lesson_11_testable_agent import (
-    MacroReportService,
-    macro_agent,
+lesson = pytest.importorskip(
+    "learning.lesson_11_testable_agent",
+    reason="本地课程目录 learning/ 不随公共仓库分发。",
 )
+MacroReportService = lesson.MacroReportService
+macro_agent = lesson.macro_agent
 
 # 测试期间禁止意外调用 DeepSeek 等真实模型。
 models.ALLOW_MODEL_REQUESTS = False
