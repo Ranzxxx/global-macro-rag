@@ -6,7 +6,7 @@
 
 ## 当前结论
 
-核心 RAG 链路、当前 9 份报告的批量入库验证、15 条小型评测、前端研究工作台和基础开发文档已经形成可审查的第一版。项目可以继续准备公开仓库，但还不应把当前状态描述为完整的生产级 `v0.1.0` 发布。
+核心 RAG 链路、当前 9 份报告的批量入库验证、15 条小型评测、前端研究工作台和基础开发文档已经形成可审查的第一版，当前进入 `v0.1.0` 发布候选收尾阶段。它仍然是学习和技术验证版本，不是生产级研究服务。
 
 ## 已完成
 
@@ -15,8 +15,9 @@
 - [x] 前端 README 已替换为项目专用的运行和职责说明；
 - [x] 当前 9 份报告、4062 个 chunk 和 4062 个 embedding 已完成本地验证；
 - [x] `scripts/verify_corpus_ingestion.py --repeat 2` 已验证两轮共 18 次重复检查均安全跳过，数据库快照和 ingestion_runs 审计一致；
-- [x] `python -m pytest tests -q` 已通过 `32 passed`；
+- [x] `python -m pytest tests -q` 已通过 `31 passed, 1 skipped`；显式开启 `RUN_INTEGRATION_TESTS=1` 后，数据库集成测试 `1 passed`；
 - [x] 前端 `npm run lint` 和 `npm run build` 已通过；
+- [x] GitHub Actions 在干净的 Ubuntu/Node 环境完成后端编译、测试和前端 lint/build；
 - [x] 15 条评测问题和 9 份报告快照可通过 `--validate-only` 校验；
 - [x] 修复后的代表性真实 DeepSeek 单事实、版本比较和宏观风险链路通过 `3/3`。
 
@@ -26,9 +27,9 @@
 - [x] 导出当前 Windows/Python 3.12 Conda 环境，并提供 CI 专用版本固定依赖文件；
 - [x] 增加 GitHub Actions，覆盖 Python 测试、编译检查和前端 lint/build；
 - [x] 在 `doc/DATA_SOURCES.md` 中明确 9 份报告的官方来源、哈希、下载方式和不可提交 PDF 的原因；
-- [ ] 在干净环境验证 README 的安装、启动、健康检查和最小请求流程；
-- [ ] 确定版本号、发布说明、tag 和回滚方式；
-- [ ] 评估是否把后端 `conversation_id`、真正的多轮上下文作为 `v0.1.0` 必需能力，或明确推迟到后续版本。
+- [x] 用干净 CI 环境验证依赖安装、编译、测试和前端构建；真实 PostgreSQL、DeepSeek 和 9 份报告仍按本地准备流程执行；
+- [ ] 创建 `v0.1.0` tag、GitHub Release 并完成公开前后的仓库审计；
+- [x] 明确后端 `conversation_id`、真正的多轮上下文不作为本次 `v0.1.0` 必需能力，列入后续版本。
 
 ## 当前已知限制
 
@@ -45,9 +46,9 @@
 
 ## 建议发布顺序
 
-1. 用干净环境按 README 完成启动、报告准备、健康检查和最小聊天请求；
-2. 记录一次固定 commit、语料快照和评测结果，写入 release notes；
-3. 再决定发布 `v0.1.0`，并把多轮会话、区域路线和私有资料隔离列为后续里程碑或发布前条件。
+1. 创建固定 commit、语料快照和评测结果对应的 `v0.1.0` tag；
+2. 发布 GitHub Release，并在公开前后确认代码、依赖、CI 和资料边界；
+3. 把多轮会话、区域路线和私有资料隔离列为后续里程碑。
 
 ## MIT License 的适用范围
 
