@@ -234,7 +234,7 @@ async def main() -> None:
     """本地验证真实 Agent → 工具 → PostgreSQL 的完整链路。"""
 
     answer = await answer_grounded_question(
-        "2026-06 版本的全球 GDP 增长预测是多少？"
+        "World Bank Global Economic Prospects 2026-06 版本的全球 GDP 增长预测是多少？"
     )
 
     print(answer.model_dump_json(indent=2))

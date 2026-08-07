@@ -184,7 +184,10 @@ def main() -> None:
     service = HybridSearchService(DatabaseSettings())
 
     plan, results = service.search_single_fact(
-        question="2026-06 版本的全球 GDP 增长预测是多少？",
+        question=(
+            "World Bank Global Economic Prospects 2026-06 版本的全球 GDP "
+            "增长预测是多少？"
+        ),
         limit=5,
         candidate_limit=10,
     )

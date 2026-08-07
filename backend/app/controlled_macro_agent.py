@@ -254,7 +254,7 @@ async def answer_single_fact_question(
 
 async def main() -> None:
     answer = await answer_single_fact_question(
-        "2026-06 版本的全球 GDP 增长预测是多少？"
+        "World Bank Global Economic Prospects 2026-06 版本的全球 GDP 增长预测是多少？"
     )
     print(answer.model_dump_json(indent=2))
 
