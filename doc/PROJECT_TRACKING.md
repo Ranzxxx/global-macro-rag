@@ -11,8 +11,8 @@
 | 后端启动 | `python -m uvicorn backend.app.main:app`（项目根目录；开发时可加 `--reload`）。 |
 | 前端启动 | `cd frontend; npm run dev`。 |
 | 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
-| 当前阶段 | 核心 RAG、前后端稳定性、首版宏观风险路线和 9 份报告批量入库验证已完成，正在完善开源文档与发布准备。 |
-| 下一学习目标 | 开源文档、MIT 许可证、依赖环境导出和 CI 已完成；当前完成 `v0.1.0` 发布与公开前后审计，再实现后端多轮上下文和多轮评测稳定率，区域路线继续后置。 |
+| 当前阶段 | 核心 RAG、前后端稳定性、首版宏观风险路线和 9 份报告批量入库验证已完成；`v0.1.0` 已发布，仓库已公开。 |
+| 下一学习目标 | 先实现后端多轮上下文并测量 15 条评测的稳定通过率，再推进区域路线和权限隔离。 |
 
 ## 当前已完成
 
@@ -62,7 +62,7 @@
 | 核心 RAG smoke test | 真实 PostgreSQL + BGE-M3 + pgvector + RRF：单事实、版本比较、宏观风险三条路线均通过；风险路线返回 11 个去重证据并覆盖 4 类主题。 |
 | 代表性真实 Agent 验证 | 2026-08-07 使用真实 DeepSeek、当前 9 份报告，单事实/版本比较/宏观风险 `3/3`，通过率 `100%`。 |
 | 9 份报告批量入库 | `scripts/verify_corpus_ingestion.py --repeat 2` 验证 9 份本地 PDF、metadata、SHA-256、数据库快照、4062/4062 embedding 和最近 ingestion_runs；两轮共 18 次均安全 `skipped`。 |
-| 开源发布基础设施 | 根目录 README、CONTRIBUTING、SECURITY、`.env.example`、前端 README、MIT `LICENSE`、`environment.yml`、`requirements-ci.txt`、`doc/DATA_SOURCES.md` 和 GitHub Actions 已补齐；当前进入 release tag 和公开化收尾。 |
+| 开源发布基础设施 | 根目录 README、CONTRIBUTING、SECURITY、`.env.example`、前端 README、MIT `LICENSE`、`environment.yml`、`requirements-ci.txt`、`doc/DATA_SOURCES.md` 和 GitHub Actions 已补齐；`v0.1.0` Release 已发布，仓库已公开。 |
 
 测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
 
@@ -75,7 +75,7 @@
 - [x] 导出或锁定 Python 依赖，提供当前 Conda 环境和 CI 安装集。
 - [x] 增加 GitHub Actions，建立测试、编译和前端构建门禁。
 - [x] 明确 9 份报告的官方来源、哈希和不随仓库分发的资料边界。
-- [ ] 完成 `v0.1.0` tag、GitHub Release 和公开化前后审计。
+- [x] 完成 `v0.1.0` tag、GitHub Release 和公开化前后审计。
 
 ## 路线图
 
@@ -89,8 +89,8 @@
 | 前端产品化 | 第一阶段已完成 | 工作区独立滚动和 localStorage 会话 MVP 已完成；下一步是后端多轮上下文。 |
 | 研究能力扩展 | 排队中 | 宏观风险首版已完成；区域增长和结构化指标路线在会话与评测稳定后推进。 |
 | 质量评测 | 修复后首轮通过 | 15 条问题、9 份报告快照、真实 DeepSeek 全量运行和全自动规则评分已完成；下一步测量多轮稳定通过率。 |
-| 产品化与发布 | 文档、许可证、依赖导出和 CI 完成，进入发布候选 | `v0.1.0` tag、GitHub Release 和公开化前后审计待完成。 |
+| 产品化与发布 | `v0.1.0` tag、GitHub Release 和公开化审计已完成 | 后续聚焦后端多轮上下文、评测稳定率和权限隔离。 |
 
 ## 当前阻塞项
 
-当前核心 RAG 链路、9 份报告批量入库、前端研究工作台、开源文档、MIT 许可证、依赖导出和 CI 没有新的代码阻塞。剩余工作是 `v0.1.0` tag、GitHub Release 和公开化前后审计；区域路线、多轮上下文和权限隔离继续属于后续产品阶段。
+当前核心 RAG 链路、9 份报告批量入库、前端研究工作台、开源文档、MIT 许可证、依赖导出、CI 和 `v0.1.0` 公开发布没有新的阻塞。区域路线、多轮上下文和权限隔离继续属于后续产品阶段。

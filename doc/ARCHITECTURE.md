@@ -120,10 +120,10 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 ## 10. 开源运行与数据边界
 
-根目录 `README.md` 是开发者入口，负责说明本地环境、启动、测试、评测和报告准备方式；`CONTRIBUTING.md`、`SECURITY.md` 和 `doc/OPEN_SOURCE_READINESS.md` 分别负责贡献流程、安全/资料边界和发布前状态。当前 Compose 只负责 PostgreSQL + pgvector，不代表完整应用已经容器化。
+根目录 `README.md` 是开发者入口，负责说明本地环境、启动、测试、评测和报告准备方式；`CONTRIBUTING.md`、`SECURITY.md` 和 `doc/OPEN_SOURCE_READINESS.md` 分别负责贡献流程、安全/资料边界和发布状态与后续检查。当前 Compose 只负责 PostgreSQL + pgvector，不代表完整应用已经容器化。
 
 报告 PDF 不进入 Git 仓库。仓库保留报告 metadata、官方来源 URL 和评测语料清单；使用者需要从官方来源准备本地 PDF，并通过统一入库入口完成路径、metadata、SHA-256、解析、分块、向量和完整性检查。`data/raw/*.pdf`、`data/processed/` 和数据库备份均属于本地或可重新生成数据。
 
 `.env` 中的 DeepSeek API Key 和数据库凭据只用于本地后端，`.env.example` 只提供变量名和占位值。前端通过 `NEXT_PUBLIC_API_BASE_URL` 调用 HTTP API，不能读取服务端密钥，也不能直接访问数据库。前端当前使用浏览器 `localStorage` 保存展示用会话；这不等于服务端会话持久化、身份认证或权限隔离。
 
-项目代码当前采用 MIT License；但该许可证只覆盖项目作者拥有版权的代码和文档，不自动覆盖外部报告 PDF、报告正文、第三方模型或其他外部资料。`environment.yml` 和 GitHub Actions CI 已加入仓库；项目仍尚未实现用户登录、私有资料权限过滤和后端 `conversation_id` 多轮上下文，因此开源准备文档将这些内容明确列为发布前或后续里程碑，而不是隐藏在架构描述之外。
+项目代码当前采用 MIT License；但该许可证只覆盖项目作者拥有版权的代码和文档，不自动覆盖外部报告 PDF、报告正文、第三方模型或其他外部资料。`environment.yml` 和 GitHub Actions CI 已加入仓库；项目仍尚未实现用户登录、私有资料权限过滤和后端 `conversation_id` 多轮上下文，因此开源准备文档将这些内容明确列为后续里程碑，而不是隐藏在架构描述之外。
