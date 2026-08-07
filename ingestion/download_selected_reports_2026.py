@@ -31,8 +31,8 @@ REPORTS = (
         report_version="2026-04",
         published_on="2026-04-14",
         source_url=(
-            "https://www.imf.org/-/media/files/publications/weo/"
-            "2026/april/english/text.pdf"
+            "https://www.elibrary.imf.org/downloadpdf/display/book/"
+            "9798229042758/9798229042758.pdf"
         ),
     ),
     ReportSpec(
@@ -43,8 +43,8 @@ REPORTS = (
         report_version="2026-07",
         published_on="2026-07-08",
         source_url=(
-            "https://www.imf.org/-/media/files/publications/weo/"
-            "2026/update/july/english/text.pdf"
+            "https://www.elibrary.imf.org/downloadpdf/display/book/"
+            "9798229047999/9798229047999.pdf"
         ),
     ),
     ReportSpec(
@@ -81,8 +81,8 @@ REPORTS = (
         report_version="2026-04",
         published_on="2026-04-14",
         source_url=(
-            "https://www.imf.org/-/media/files/publications/gfsr/"
-            "2026/april/english/text.pdf"
+            "https://www.elibrary.imf.org/downloadpdf/display/book/"
+            "9798229035910/9798229035910.pdf"
         ),
     ),
     ReportSpec(

@@ -2,7 +2,7 @@
 
 一个面向公开宏观经济报告的 RAG 研究助手。它把 PDF 报告解析、全文检索、向量检索、受控查询路线和带页码的证据引用连接起来，帮助用户复核全球增长、版本变化和宏观风险问题。
 
-当前版本是面向学习和技术验证的开源准备阶段，尚未发布 `v0.1.0`。项目不提供投资、交易或资产配置建议。
+当前版本是面向学习和技术验证的 `v0.1.0` 发布候选版本。项目不提供投资、交易或资产配置建议。
 
 ## 当前能力
 
@@ -49,7 +49,7 @@ flowchart LR
 - Node.js/npm，能够运行 Next.js 16；
 - DeepSeek API Key。
 
-仓库提供 [environment.yml](environment.yml)，它是当前 Windows/Python 3.12 验证环境的 Conda 导出。新环境可执行 `conda env create -f environment.yml`；CI 使用版本固定的 [requirements-ci.txt](requirements-ci.txt)。
+仓库提供 [environment.yml](environment.yml)，它是当前 Windows/Python 3.12 验证环境的完整 Conda 导出，可用于重建本地环境；CI 使用版本固定的 [requirements-ci.txt](requirements-ci.txt)。
 
 ### 配置
 

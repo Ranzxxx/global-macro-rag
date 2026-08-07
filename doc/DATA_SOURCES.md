@@ -17,6 +17,8 @@
 
 以下 URL 来自 `data/raw/*.metadata.json`；`content_sha256` 和 chunk 数来自评测快照 `macro-corpus-2026-08-04`。
 
+`ingestion/download_selected_reports_2026.py` 已与以下 3 个 IMF eLibrary URL 对齐；重新下载不会因为脚本默认来源不同而改变这 9 份报告的 provenance 记录。
+
 | 机构 | 报告系列 | 版本 | 官方来源 | SHA-256 前 12 位 | chunks |
 | --- | --- | --- | --- | --- | ---: |
 | BIS | BIS Quarterly Review | 2026-06 | [BIS PDF](https://www.bis.org/publ/qtrpdf/r_qt2606.pdf) | `dfcfd923c736` | 110 |
