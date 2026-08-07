@@ -98,7 +98,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 4. 9 份报告批量入库的幂等集成复验（已完成首轮验证）；
 5. 区域分析和结构化指标路线，并新增区域评测问题；
 6. 用户上传私有 PDF 和权限隔离；
-7. 开源文档第一版、MIT License、Conda 环境导出和 GitHub Actions（已完成）；完成干净环境验证和 release tag。
+7. 开源文档第一版、MIT License、Conda 环境导出、GitHub Actions、release tag 和公开仓库（已完成）。
 8. 部署、后端多轮上下文、区域路线和权限隔离，按项目跟踪中的优先级推进。
 
 项目面试准备单独保存在本地 `doc/PROJECT_INTERVIEW_QUESTIONS.md`，不属于公共项目文档，不应作为 GitHub 上的项目状态或架构契约引用。
@@ -122,11 +122,11 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 
 ## 10. 开源文档与发布边界
 
-开源文档的核心作用不是把项目包装得更完整，而是让其他开发者知道：如何运行、哪些结果已经验证、哪些资料需要自行准备、哪些能力尚不存在，以及贡献时不能触碰什么数据。根目录 README 负责快速上手，`CONTRIBUTING.md` 负责分支、测试和 Pull Request，`SECURITY.md` 负责密钥与资料边界，`doc/OPEN_SOURCE_READINESS.md` 负责发布前检查项。
+开源文档的核心作用不是把项目包装得更完整，而是让其他开发者知道：如何运行、哪些结果已经验证、哪些资料需要自行准备、哪些能力尚不存在，以及贡献时不能触碰什么数据。根目录 README 负责快速上手，`CONTRIBUTING.md` 负责分支、测试和 Pull Request，`SECURITY.md` 负责密钥与资料边界，`doc/OPEN_SOURCE_READINESS.md` 负责发布状态与后续检查项。
 
-本项目的公开语料是外部资料，不因“可以从网上访问”就自动拥有再分发权。PDF 不提交到 GitHub，metadata 和官方 URL 只帮助使用者按来源重新准备；正式发布前还需要逐项确认来源、许可、下载方式和派生全文数据的边界。项目代码已添加 MIT `LICENSE`，可以按 MIT 条款使用，但不能把该授权扩展解释为外部报告资料的授权。
+本项目使用的报告是外部资料，不因“可以从网上访问”就自动拥有再分发权。PDF 不提交到 GitHub，metadata 和官方 URL 只帮助使用者按来源重新准备；使用者仍需要逐项确认来源、许可、下载方式和派生全文数据的边界。项目代码已添加 MIT `LICENSE`，可以按 MIT 条款使用，但不能把该授权扩展解释为外部报告资料的授权。
 
-开源可复现性现在已有 `environment.yml`、CI 工作流和 9 份报告的来源边界清单；剩余关键验证是用干净环境按 README 重建、启动并完成最小请求，不能用现有 Conda 环境中的“本地能运行”替代。`doc/PROJECT_INTERVIEW_QUESTIONS.md` 只用于本地面试准备，已加入 `.gitignore`，不属于公共项目契约。
+开源可复现性现在已有 `environment.yml`、CI 工作流和 9 份报告的来源边界清单；`v0.1.0` 已公开发布，但 CI 不替代真实 PostgreSQL、DeepSeek 和完整语料的本地验证。`doc/PROJECT_INTERVIEW_QUESTIONS.md` 只用于本地面试准备，已加入 `.gitignore`，不属于公共项目契约。
 
 ## 11. MIT License 知识点
 
