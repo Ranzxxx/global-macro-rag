@@ -24,7 +24,12 @@ def test_chat_returns_clear_response_when_embedding_model_fails(
     client = TestClient(main.app, raise_server_exceptions=False)
     response = client.post(
         "/api/v1/chat",
-        json={"question": "2026-06 版本的全球 GDP 增长预测是多少？"},
+        json={
+            "question": (
+                "比较 World Bank Global Economic Prospects 2026-01 和 "
+                "2026-06 两版对 2026 年全球 GDP 增长的预测。"
+            )
+        },
     )
 
     assert response.status_code == 503
@@ -55,7 +60,12 @@ def test_chat_returns_stable_response_when_external_model_fails(
     client = TestClient(main.app, raise_server_exceptions=False)
     response = client.post(
         "/api/v1/chat",
-        json={"question": "2026-06 版本的全球 GDP 增长预测是多少？"},
+        json={
+            "question": (
+                "比较 World Bank Global Economic Prospects 2026-01 和 "
+                "2026-06 两版对 2026 年全球 GDP 增长的预测。"
+            )
+        },
     )
 
     assert response.status_code == 503

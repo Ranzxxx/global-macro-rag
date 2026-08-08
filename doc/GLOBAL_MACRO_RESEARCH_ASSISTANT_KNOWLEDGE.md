@@ -39,6 +39,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 ## 4. Agent 与 API 边界
 
 - `main.py`：HTTP、路由、CORS、健康检查和异常映射；
+- `research_harness.py`：统一路线选择、handler 编排、公共输出审计和安全运行 trace；
 - `query_planner.py`：识别问题类型并生成受控查询计划；
 - `controlled_macro_agent.py`：基于固定证据生成 grounded 回答；
 - `version_comparison.py`：版本比较 API 适配；
@@ -53,7 +54,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 - `model_status.py`：BGE-M3 生命周期状态；
 - `schemas.py`：HTTP 契约和结构化输出。
 
-提示词只能表达期望，不能替代约束。固定免责声明、来源、页码和版本等要求必须由 Pydantic Schema、后端回填和确定性代码共同保证。
+提示词只能表达期望，不能替代约束。固定免责声明、来源、页码和版本等要求必须由 Pydantic Schema、后端回填、确定性代码和 Research Harness 共同保证。Harness 第一版只负责统一编排和跨路线契约，尚未持久化 EvidenceBundle 或多轮状态。
 
 ## 5. 稳定性模式
 
@@ -99,7 +100,8 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 5. 区域分析和结构化指标路线，并新增区域评测问题；
 6. 用户上传私有 PDF 和权限隔离；
 7. 开源文档第一版、MIT License、Conda 环境导出、GitHub Actions、release tag 和公开仓库（已完成）。
-8. 部署、后端多轮上下文、区域路线和权限隔离，按项目跟踪中的优先级推进。
+8. Research Harness 第一版统一路线、输出审计和安全 trace（已完成）；
+9. 部署、后端多轮上下文、区域路线和权限隔离，按项目跟踪中的优先级推进。
 
 项目面试准备单独保存在本地 `doc/PROJECT_INTERVIEW_QUESTIONS.md`，不属于公共项目文档，不应作为 GitHub 上的项目状态或架构契约引用。
 

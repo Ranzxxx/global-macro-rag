@@ -101,7 +101,17 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 当前前端已经完成第一版研究工作台：页面和中间会话区使用固定视口高度与独立滚动，左侧会话列表不再随长回答增长；会话、消息、标题和更新时间保存在浏览器 `localStorage` 的 `global-macro-rag:conversations:v1` 中。首条问题自动生成标题，用户手动重命名后不再被覆盖。`POST /api/v1/chat` 尚未接收 `conversation_id`，因此 localStorage 历史目前只保证前端展示和恢复，不代表 Agent 已获得后端多轮上下文。
 
-## 8. 会话与多轮上下文计划
+## 8. Research Harness
+
+`backend/app/research_harness.py` 是当前后端研究请求的统一编排层。它借鉴 Runner/Orchestrator、guardrail 和显式分支的设计，将请求按“版本比较 → 宏观风险 → 单一事实 → 普通 grounded”顺序选择路线，再通过依赖注入的 handler 执行业务路线。具体路线仍由 `query_planner.py`、RAG 服务和受控 Agent 负责，Harness 不直接连接数据库或决定报告身份。
+
+所有路线返回 HTTP 响应前都会经过共享输出审计：必须是 `grounded`、使用固定免责声明、引用包含真实标题和 URL，且版本比较与风险结构不能同时出现。Harness 还记录不含问题正文和证据全文的 `trace_id`、路线、耗时、引用数量和失败状态，便于后续接入更完整的评测与可观测性。
+
+设计参考了 [OpenAI Agents SDK 的 Runner 与 guardrails](https://openai.github.io/openai-agents-python/running_agents/)、[OpenAI Agents SDK tracing](https://openai.github.io/openai-agents-python/tracing/)、[Pydantic Graph 的显式 decision nodes](https://ai.pydantic.dev/graph/beta/decisions/) 和 [LangGraph 的状态化编排能力](https://langchain-ai.github.io/langgraph/reference/)，但当前实现不新增这些框架依赖。
+
+第一版 Harness 有意不持久化运行状态、不实现 `conversation_id`，也不替换现有三条路线内部的 EvidenceBundle；这些属于后续版本的扩展点。
+
+## 9. 会话与多轮上下文计划
 
 会话能力分为两个阶段：
 
@@ -110,7 +120,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 前端保存历史不等于 Agent 自动获得上下文。只有前后端共同传递并验证会话身份，后端检索和回答路线才能安全使用历史消息。
 
-## 9. 后续架构计划
+## 10. 后续架构计划
 
 1. 后端多轮上下文和会话持久化；
 2. 多轮评测、质量指标和回归门禁；
@@ -118,7 +128,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 4. 区域增长和结构化指标路线；
 5. 用户、私有文档、权限隔离和部署发布。
 
-## 10. 开源运行与数据边界
+## 11. 开源运行与数据边界
 
 根目录 `README.md` 是开发者入口，负责说明本地环境、启动、测试、评测和报告准备方式；`CONTRIBUTING.md`、`SECURITY.md` 和 `doc/OPEN_SOURCE_READINESS.md` 分别负责贡献流程、安全/资料边界和发布状态与后续检查。当前 Compose 只负责 PostgreSQL + pgvector，不代表完整应用已经容器化。
 

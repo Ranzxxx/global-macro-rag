@@ -5,12 +5,14 @@ from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 from backend.app.controlled_macro_agent import answer_single_fact_question
 from backend.app.controlled_risk_agent import answer_macro_risk_question
 from backend.app.grounded_macro_agent import answer_grounded_question
+from backend.app.research_harness import (
+    ResearchHarness,
+    ResearchHarnessContractError,
+    ResearchHandlers,
+)
 from backend.app.schemas import ChatRequest, ChatResponse
 from backend.app.services.query_planner import (
     ReportSelectionRequiredError,
-    UnsupportedMacroRiskQuestionError,
-    UnsupportedSingleFactQuestionError,
-    UnsupportedVersionComparisonQuestionError,
 )
 from backend.app.version_comparison import (
     answer_global_growth_version_comparison,
@@ -146,18 +148,15 @@ async def list_reports() -> ReportCatalogResponse:
 async def chat(request: ChatRequest) -> ChatResponse:
     """调用宏观研究 Agent 回答问题。"""
     try:
-        try:
-            return await answer_global_growth_version_comparison(
-                request.question
+        harness = ResearchHarness(
+            ResearchHandlers(
+                comparison=answer_global_growth_version_comparison,
+                risk=answer_macro_risk_question,
+                single_fact=answer_single_fact_question,
+                grounded=answer_grounded_question,
             )
-        except UnsupportedVersionComparisonQuestionError:
-            try:
-                return await answer_macro_risk_question(request.question)
-            except UnsupportedMacroRiskQuestionError:
-                try:
-                    return await answer_single_fact_question(request.question)
-                except UnsupportedSingleFactQuestionError:
-                    return await answer_grounded_question(request.question)
+        )
+        return await harness.run(request.question)
     except EmbeddingModelInitializationError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -208,6 +207,14 @@ async def chat(request: ChatRequest) -> ChatResponse:
             detail={
                 "code": "agent_budget_exceeded",
                 "message":"本次研究步骤超过系统预算。请缩小问题范围后重试。",
+            },
+        ) from exc
+    except ResearchHarnessContractError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "agent_output_contract_violation",
+                "message": "研究模型返回的结构不符合系统契约，请稍后重试。",
             },
         ) from exc
     except AgentRunError as exc:
