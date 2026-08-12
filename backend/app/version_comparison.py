@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from backend.app.evidence_bundle import EvidenceBundle
+from backend.app.fact_audit import audit_version_comparison_response
 from backend.app.schemas import ChatResponse, GlobalGrowthComparison
 from backend.app.services.query_planner import (
     build_global_growth_comparison_plan,
@@ -67,21 +68,24 @@ async def answer_global_growth_version_comparison(
         f"即{change_text}。"
     )
 
-    return ChatResponse(
-        answer=answer,
-        citations=bundle.canonicalize_citations([
-            comparison.older.citation.source_id,
-            comparison.newer.citation.source_id,
-        ]),
-        confidence=0.95,
-        mode="grounded",
-        comparison=GlobalGrowthComparison(
-            forecast_year=plan.forecast_year,
-            older_report_version=comparison.older.report_version,
-            older_value_percent=comparison.older.value_percent,
-            newer_report_version=comparison.newer.report_version,
-            newer_value_percent=comparison.newer.value_percent,
-            change_percentage_points=change,
+    return audit_version_comparison_response(
+        ChatResponse(
+            answer=answer,
+            citations=bundle.canonicalize_citations([
+                comparison.older.citation.source_id,
+                comparison.newer.citation.source_id,
+            ]),
+            confidence=0.95,
+            mode="grounded",
+            comparison=GlobalGrowthComparison(
+                forecast_year=plan.forecast_year,
+                older_report_version=comparison.older.report_version,
+                older_value_percent=comparison.older.value_percent,
+                newer_report_version=comparison.newer.report_version,
+                newer_value_percent=comparison.newer.value_percent,
+                change_percentage_points=change,
+            ),
+            disclaimer="内容仅供研究参考，不构成投资建议。",
         ),
-        disclaimer="内容仅供研究参考，不构成投资建议。",
+        bundle,
     )

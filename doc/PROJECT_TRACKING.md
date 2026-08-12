@@ -11,8 +11,8 @@
 | 后端启动 | `python -m uvicorn backend.app.main:app`（项目根目录；开发时可加 `--reload`）。 |
 | 前端启动 | `cd frontend; npm run dev`。 |
 | 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
-| 当前阶段 | `v0.2.0` 阶段 2（EvidenceBundle）已完成本地验证，等待独立 PR 的 CI/合并：19 份报告语料保持不变，三条受控路线开始共享可审计证据边界。 |
-| 下一学习目标 | 在 EvidenceBundle 上实施确定性 Fact Audit，并为数值、年份、单位、版本和 citation 增加稳定错误边界。 |
+| 当前阶段 | `v0.2.0` 阶段 3（Fact Audit）已完成本地验证，等待独立 PR 的 CI/合并：EvidenceBundle 已通过 PR #16 合入 main，19 份报告语料保持不变。 |
+| 下一学习目标 | 增加安全 trace、失败分类、语料/代码/配置快照，并对 AI/新能源汽车运行专属检索评测。 |
 
 ## 当前已完成
 
@@ -69,6 +69,7 @@
 | v0.2.0 检索回归 | 2026-08-12 在 19 份报告快照运行 15 条无模型检索评测；RRF Recall@5/10/20 均为 100%，身份匹配率和 4 条空结果控制用例通过率均为 100%，未低于 v0.1 基线。 |
 | v0.2.0 代码验证 | 阶段 1 下载器单元测试通过；完整 Python 测试为 `54 passed, 1 skipped`，`compileall backend ingestion scripts` 通过。 |
 | v0.2.0 EvidenceBundle | 单事实、版本比较和宏观风险路线已改为由内部 Bundle 构造 canonical citation；版本比较同时记录 `metric/value/unit/forecast_year/source_ids`。无数据库、无真实模型测试为 `58 passed, 1 skipped`，`compileall backend/app tests` 通过。 |
+| v0.2.0 Fact Audit | 结构化审计覆盖单事实、版本比较和宏观风险；API 使用 `evidence_fact_mismatch`、`comparison_evidence_incomplete`、`risk_evidence_unavailable` 映射一致性失败。focused tests 为 `25 passed`；最终完整测试为 `67 passed, 1 skipped`，`compileall backend/app tests` 通过。 |
 
 测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
 
@@ -87,6 +88,8 @@
 - [x] 建立同步 PostgreSQL 连接池、独立向量候选策略和可验证 HNSW 索引迁移；本地 pgvector 0.8.5 已创建 `document_chunks_embedding_hnsw_idx`，完整 15 条检索复测保持 RRF Recall@5/10/20、身份过滤和控制用例均为 100%。
 - [x] 完成 v0.2.0 阶段 1：新增 AI 5 篇和新能源汽车 5 篇官方宏观报告，19 份报告语料快照、6551/6551 embedding、`ingestion_runs` 与两轮幂等重跑均已验证。
 - [x] 完成 v0.2.0 阶段 2 的本地实现与测试：建立 EvidenceBundle，统一三条受控路线的证据/citation 边界与版本比较确定性事实；待 PR CI 通过后合并 main。
+- [x] 完成 v0.2.0 阶段 2：EvidenceBundle 已经 PR #16、Backend tests 与 Frontend checks 后 squash merge 到 main。
+- [x] 完成 v0.2.0 阶段 3 的本地 Fact Audit 实现与反例测试；待 PR CI 通过后合并 main。
 - [ ] 完成 `v0.2.0`：AI 5 篇 + 新能源汽车 5 篇官方宏观语料、EvidenceBundle、事实审计、可观测评测、研究工作台优化与发布。
 - [x] 完成 v0.2.0 阶段 0 的 GitHub CLI 授权与自动 PR/merge 脚本准备；已验证账号对仓库有 admin/push 权限。当前 `main` 未配置分支保护，自动化仍会等待 CI checks 后合并，并对 GitHub HTTP 502/503/504 作有限重试。
 

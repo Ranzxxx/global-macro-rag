@@ -12,6 +12,7 @@ from backend.app.research_harness import (
     ResearchHarnessContractError,
     ResearchHandlers,
 )
+from backend.app.fact_audit import FactAuditCode, FactAuditError
 from backend.app.schemas import ChatRequest, ChatResponse
 from backend.app.services.query_planner import (
     ReportSelectionRequiredError,
@@ -228,6 +229,31 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 "code": "agent_output_contract_violation",
                 "message": "研究模型返回的结构不符合系统契约，请稍后重试。",
             },
+        ) from exc
+    except FactAuditError as exc:
+        status_code = (
+            status.HTTP_422_UNPROCESSABLE_ENTITY
+            if exc.code
+            in {
+                FactAuditCode.COMPARISON_EVIDENCE_INCOMPLETE,
+                FactAuditCode.RISK_EVIDENCE_UNAVAILABLE,
+            }
+            else status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+        messages = {
+            FactAuditCode.EVIDENCE_FACT_MISMATCH: (
+                "检索证据与确定性事实不一致，系统已停止生成该回答。"
+            ),
+            FactAuditCode.COMPARISON_EVIDENCE_INCOMPLETE: (
+                "没有足够且一致的证据完成版本比较，请检查报告版本后重试。"
+            ),
+            FactAuditCode.RISK_EVIDENCE_UNAVAILABLE: (
+                "没有足够且一致的证据完成宏观风险分析，请缩小报告范围后重试。"
+            ),
+        }
+        raise HTTPException(
+            status_code=status_code,
+            detail={"code": exc.code.value, "message": messages[exc.code]},
         ) from exc
     except AgentRunError as exc:
         raise HTTPException(
