@@ -18,12 +18,12 @@
     -> pgvector + 全文检索
 ```
 
-当前数据库目录已经确认 9 份报告，覆盖 BIS、IMF、OECD 和 World Bank。已完成的两份 World Bank GEP 为：
+初版数据库目录曾确认 9 份报告，覆盖 BIS、IMF、OECD 和 World Bank。v0.2.0 阶段 1 又新增 5 份 AI 和 5 份新能源汽车官方报告，当前目录为 19 份，覆盖 BIS、IEA、IMF、OECD 和 World Bank，共 6551 个 chunk 与 1024 维 embedding。已完成的两份 World Bank GEP 为：
 
 - 2026-01：727 个 chunk、727 个 embedding；
 - 2026-06：791 个 chunk、791 个 embedding。
 
-其余报告也已有对应的 raw PDF、metadata 及 pages/chunks 中间产物；数据库目录查询已确认 9 份报告均有报告记录和 chunk 数量。
+其余报告也已有对应的 raw PDF、metadata 及 pages/chunks 中间产物；2026-08-12 的两轮重跑证明 19 份报告均可按 SHA-256 幂等跳过，并保留 `ingestion_runs` 审计记录。
 
 ## 3. 检索心智模型
 
@@ -122,7 +122,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 
 ## 9. 小型评测模式
 
-当前评测由 `scripts/run_small_evaluation.py` 驱动，使用 `tests/evaluation/data/small_golden.jsonl` 和 `corpus_manifest.json`。评测执行调用现有 `/api/v1/chat` 和真实 DeepSeek，但引用、身份、页码、数值、拒答和风险结构由确定性规则评分。真实模型评测应记录每次运行的模型、代码版本、语料快照、状态码和原始结果；不能把一次通过率直接当成模型的稳定质量。
+当前评测由 `scripts/run_small_evaluation.py` 驱动，使用 `tests/evaluation/data/small_golden.jsonl` 和 `corpus_manifest.json`。评测执行调用现有 `/api/v1/chat` 和真实 DeepSeek，但引用、身份、页码、数值、拒答和风险结构由确定性规则评分。15 条既有题目的 gold evidence 仍来自 v0.1 的 9 份报告；v0.2.0 的 19 份语料快照用于确认扩容不破坏既有基线，AI/新能源汽车专属评测题将在后续评测阶段新增。真实模型评测应记录每次运行的模型、代码版本、语料快照、状态码和原始结果；不能把一次通过率直接当成模型的稳定质量。
 
 ## 10. 开源文档与发布边界
 
@@ -130,7 +130,7 @@ RRF：融合两路排名，避免直接混合不同量纲的分数
 
 本项目使用的报告是外部资料，不因“可以从网上访问”就自动拥有再分发权。PDF 不提交到 GitHub，metadata 和官方 URL 只帮助使用者按来源重新准备；使用者仍需要逐项确认来源、许可、下载方式和派生全文数据的边界。项目代码已添加 MIT `LICENSE`，可以按 MIT 条款使用，但不能把该授权扩展解释为外部报告资料的授权。
 
-开源可复现性现在已有 `environment.yml`、CI 工作流和 9 份报告的来源边界清单；`v0.1.0` 已公开发布，但 CI 不替代真实 PostgreSQL、DeepSeek 和完整语料的本地验证。`doc/PROJECT_INTERVIEW_QUESTIONS.md` 只用于本地面试准备，已加入 `.gitignore`，不属于公共项目契约。
+开源可复现性现在已有 `environment.yml`、CI 工作流和 19 份报告的来源边界清单；`v0.1.0` 已公开发布，但 CI 不替代真实 PostgreSQL、DeepSeek 和完整语料的本地验证。`doc/PROJECT_INTERVIEW_QUESTIONS.md` 只用于本地面试准备，已加入 `.gitignore`，不属于公共项目契约。
 
 ## 11. MIT License 知识点
 

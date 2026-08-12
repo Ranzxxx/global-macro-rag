@@ -11,8 +11,8 @@
 | 后端启动 | `python -m uvicorn backend.app.main:app`（项目根目录；开发时可加 `--reload`）。 |
 | 前端启动 | `cd frontend; npm run dev`。 |
 | 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
-| 当前阶段 | 核心 RAG、前后端稳定性、首版宏观风险路线和 9 份报告批量入库验证已完成；`v0.1.0` 已发布，仓库已公开。 |
-| 下一学习目标 | `v0.2.0` 规划已冻结：先扩充 AI 5 篇和新能源汽车 5 篇官方宏观研报，再建设 EvidenceBundle、事实审计、RAG 可观测性与研究工作台体验。 |
+| 当前阶段 | `v0.2.0` 阶段 1 已完成：本地语料从 9 份扩展到 19 份，AI 5 篇与新能源汽车 5 篇均已完成可重复入库验证；`v0.1.0` 已发布，仓库已公开。 |
+| 下一学习目标 | 建设 EvidenceBundle，使三条受控路线共享可审计证据边界；随后增加事实审计、RAG 可观测性与研究工作台体验。 |
 
 ## 当前已完成
 
@@ -64,6 +64,10 @@
 | 代表性真实 Agent 验证 | 2026-08-07 使用真实 DeepSeek、当前 9 份报告，单事实/版本比较/宏观风险 `3/3`，通过率 `100%`。 |
 | 9 份报告批量入库 | `scripts/verify_corpus_ingestion.py --repeat 2` 验证 9 份本地 PDF、metadata、SHA-256、数据库快照、4062/4062 embedding 和最近 ingestion_runs；两轮共 18 次均安全 `skipped`。 |
 | 开源发布基础设施 | 根目录 README、CONTRIBUTING、SECURITY、`.env.example`、前端 README、MIT `LICENSE`、`environment.yml`、`requirements-ci.txt`、`doc/DATA_SOURCES.md` 和 GitHub Actions 已补齐；`v0.1.0` Release 已发布，仓库已公开。 |
+| v0.2.0 语料扩展 | 2026-08-12 从 OECD、BIS、World Bank 与 IEA 官方 PDF 下载 AI 5 份和新能源汽车 5 份，SHA-256、metadata、`source_documents`、chunk、1024 维 embedding 与 `ingestion_runs` 均已验证。新增 2489 个 chunk；当前共 19 份报告、6551 个 chunk/embedding。 |
+| v0.2.0 幂等性 | `python scripts/verify_corpus_ingestion.py --repeat 2` 对 19 份报告运行 38 次；全部返回 `skipped`，数据库快照、哈希、chunk、embedding 与最近 `ingestion_runs` 一致。 |
+| v0.2.0 检索回归 | 2026-08-12 在 19 份报告快照运行 15 条无模型检索评测；RRF Recall@5/10/20 均为 100%，身份匹配率和 4 条空结果控制用例通过率均为 100%，未低于 v0.1 基线。 |
+| v0.2.0 代码验证 | 阶段 1 下载器单元测试通过；完整 Python 测试为 `54 passed, 1 skipped`，`compileall backend ingestion scripts` 通过。 |
 
 测试输出中曾出现 `.pytest_cache` 目录权限警告；该警告不影响测试结果。
 
@@ -80,6 +84,7 @@
 - [x] Research Harness 第一版通过 focused tests，保留现有三条业务路线和稳定错误映射。
 - [x] 新增不调用 DeepSeek 的检索级评测运行器，复用 15 条金标准以衡量全文、向量与 RRF 的 Recall、MRR、身份过滤和延迟；已在 `macro-corpus-2026-08-04` 的 9 份报告快照完成首次真实基线：RRF 在 11 条可回答用例的 Recall@5/10/20 均为 100%，身份过滤和 4 条控制用例均为 100%。
 - [x] 建立同步 PostgreSQL 连接池、独立向量候选策略和可验证 HNSW 索引迁移；本地 pgvector 0.8.5 已创建 `document_chunks_embedding_hnsw_idx`，完整 15 条检索复测保持 RRF Recall@5/10/20、身份过滤和控制用例均为 100%。
+- [x] 完成 v0.2.0 阶段 1：新增 AI 5 篇和新能源汽车 5 篇官方宏观报告，19 份报告语料快照、6551/6551 embedding、`ingestion_runs` 与两轮幂等重跑均已验证。
 - [ ] 完成 `v0.2.0`：AI 5 篇 + 新能源汽车 5 篇官方宏观语料、EvidenceBundle、事实审计、可观测评测、研究工作台优化与发布。
 - [x] 完成 v0.2.0 阶段 0 的 GitHub CLI 授权与自动 PR/merge 脚本准备；已验证账号对仓库有 admin/push 权限。当前 `main` 未配置分支保护，自动化仍会等待 CI checks 后合并，并对 GitHub HTTP 502/503/504 作有限重试。
 

@@ -1,4 +1,4 @@
-"""验证当前 9 份宏观报告的本地输入、批量入库和幂等状态。"""
+"""验证当前 19 份宏观报告的本地输入、批量入库和幂等状态。"""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from ingestion.run_pdf_ingestion import run_pdf_ingestion  # noqa: E402
 
 
 DEFAULT_MANIFEST = ROOT / "tests" / "evaluation" / "data" / "corpus_manifest.json"
+EXPECTED_REPORT_COUNT = 19
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ def _identity(payload: dict[str, Any]) -> tuple[str, str, str]:
 
 
 def load_report_specs(manifest_path: Path) -> list[ReportSpec]:
-    """校验 9 份本地 PDF、metadata、哈希和 manifest 是否一一对应。"""
+    """校验当前 19 份本地 PDF、metadata、哈希和 manifest 是否一一对应。"""
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected_reports = {
         _identity(report): report for report in manifest["reports"]
@@ -95,8 +96,15 @@ def load_report_specs(manifest_path: Path) -> list[ReportSpec]:
         extra = sorted(actual_identities - set(expected_reports))
         raise RuntimeError(f"本地语料与 manifest 数量或身份不一致：missing={missing}, extra={extra}")
 
-    if len(specs) != 9:
-        raise RuntimeError(f"当前批量验证要求 9 份报告，实际发现 {len(specs)} 份。")
+    if len(expected_reports) != EXPECTED_REPORT_COUNT:
+        raise RuntimeError(
+            "manifest 报告数量不符合当前语料契约："
+            f"expected={EXPECTED_REPORT_COUNT}, actual={len(expected_reports)}"
+        )
+    if len(specs) != EXPECTED_REPORT_COUNT:
+        raise RuntimeError(
+            f"当前批量验证要求 {EXPECTED_REPORT_COUNT} 份报告，实际发现 {len(specs)} 份。"
+        )
 
     return sorted(specs, key=lambda spec: _identity(spec.expected))
 
@@ -143,7 +151,7 @@ def verify_database_snapshot(
     connection: psycopg.Connection,
     specs: list[ReportSpec],
 ) -> None:
-    """确保数据库与固定 9 份报告快照完全一致。"""
+    """确保数据库与当前 19 份报告快照完全一致。"""
     actual = read_database_snapshot(connection)
     expected = sorted(
         [spec.expected for spec in specs],
@@ -253,7 +261,7 @@ def main() -> int:
 
     os.chdir(ROOT)
     specs = load_report_specs(args.manifest.resolve())
-    print(f"本地 9 份报告输入验证通过：{len(specs)} 份")
+    print(f"本地 {EXPECTED_REPORT_COUNT} 份报告输入验证通过：{len(specs)} 份")
 
     if not args.check_only:
         run_batch(specs, batch_size=args.batch_size, repeat=args.repeat)
@@ -263,7 +271,9 @@ def main() -> int:
         verify_database_snapshot(connection, specs)
         verify_latest_ingestion_runs(connection, specs)
 
-    print("数据库 9 份报告快照、chunk、embedding 和 ingestion_runs 验证通过。")
+    print(
+        f"数据库 {EXPECTED_REPORT_COUNT} 份报告快照、chunk、embedding 和 ingestion_runs 验证通过。"
+    )
     return 0
 
 

@@ -75,6 +75,8 @@ admin/push 权限且允许 squash merge。当前 `main` 没有 GitHub branch pro
 
 资料目标为 AI 5 篇、新能源汽车 5 篇，均应讨论其对全球经济、生产率、劳动市场、投资、贸易、产业链、能源转型、关键矿产或宏观政策的影响，而不是一般企业营销材料。
 
+阶段 1 已于 2026-08-12 完成：资料来自 OECD、BIS、World Bank 与 IEA 的官方 PDF，19 份报告语料快照为 6551 个 chunk/embedding。两轮 19 份报告幂等重跑均为 `skipped`，既有 15 条无模型检索评测的 RRF Recall@5/10/20、报告身份匹配率和空结果控制用例均保持 100%。AI/新能源汽车专属评测题留待阶段 4 增加，不能用旧的 15 条题目替代该质量验证。
+
 优先机构包括 IMF、OECD、World Bank、BIS、IEA、UNCTAD 和其他可确认的官方国际组织。
 
 每篇必须满足：
