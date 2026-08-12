@@ -12,7 +12,7 @@
 | 前端启动 | `cd frontend; npm run dev`。 |
 | 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
 | 当前阶段 | 核心 RAG、前后端稳定性、首版宏观风险路线和 9 份报告批量入库验证已完成；`v0.1.0` 已发布，仓库已公开。 |
-| 下一学习目标 | 先实现后端多轮上下文并测量 15 条评测的稳定通过率，再推进区域路线和权限隔离。 |
+| 下一学习目标 | 已完成 Research Harness 第一版；下一步把 EvidenceBundle、回答事实审计和多轮上下文接入 Harness，再测量 15 条评测的稳定通过率。 |
 
 ## 当前已完成
 
@@ -38,6 +38,7 @@
 - [x] 完成研究工作台第一版：固定滚动布局、localStorage 会话管理、自动标题、手动重命名、新建、切换和删除。
 - [x] 建立本地项目面试问题准备文档；该文件已加入 `.gitignore`，不提交到 GitHub。
 - [x] 补齐开源准备第一版：根目录 README、贡献指南、安全说明、`.env.example`、前端 README 和开源准备清单。
+- [x] 完成 Research Harness 第一版：统一路线选择、handler 编排、公共输出审计和安全运行 trace。
 
 ## 当前验证证据
 
@@ -76,6 +77,7 @@
 - [x] 增加 GitHub Actions，建立测试、编译和前端构建门禁。
 - [x] 明确 9 份报告的官方来源、哈希和不随仓库分发的资料边界。
 - [x] 完成 `v0.1.0` tag、GitHub Release 和公开化前后审计。
+- [x] Research Harness 第一版通过 focused tests，保留现有三条业务路线和稳定错误映射。
 
 ## 路线图
 
