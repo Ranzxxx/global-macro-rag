@@ -12,6 +12,7 @@ from backend.app.evidence_bundle import (
     EvidenceBundle,
     EvidenceBundleContractError,
 )
+from backend.app.fact_audit import audit_risk_response
 from backend.app.schemas import ChatResponse, Citation
 from backend.app.model_runtime import run_with_transient_retry
 from backend.app.services.macro_risk_search import (
@@ -120,11 +121,12 @@ async def answer_macro_risk_question(question: str) -> ChatResponse:
     plan = build_macro_risk_search_plan(question)
     evidence = get_macro_risk_search_service().search_plan(plan)
 
+    deps = build_risk_deps(evidence)
     result = await run_with_transient_retry(
         lambda: controlled_risk_agent.run(
             question,
-            deps=build_risk_deps(evidence),
+            deps=deps,
             usage_limits=UsageLimits(request_limit=3),
         ),
     )
-    return result.output
+    return audit_risk_response(result.output, deps.bundle)

@@ -78,6 +78,10 @@ not_loaded -> loading -> ready
 - `comparison_evidence_unavailable`：版本比较没有找到足够的确定性表格证据；
 - `model_service_unavailable`：模型有限重试后仍不可用。
 
+Fact Audit 在 Bundle 上只检查低歧义的结构化数据：单事实的指标/数值/单位/年份与 citation，版本比较的两份事实、报告版本与 new - old 百分点计算，以及风险条目的 source_id 与 citation 集合。它不会用字符串规则理解整段模型回答；审计失败会被 API 映射为稳定业务错误，避免在证据不一致时继续生成貌似可信的答案。
+
+补充错误码：`evidence_fact_mismatch`（事实、citation 或百分点计算不一致）、`comparison_evidence_incomplete`（版本比较缺少两份同口径事实）与 `risk_evidence_unavailable`（风险条目与本次 Bundle 不一致或没有证据）。
+
 ## 6. 数据层
 
 当前 PostgreSQL 表：

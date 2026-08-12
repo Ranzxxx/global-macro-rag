@@ -18,6 +18,10 @@ from backend.app.evidence_bundle import (
     EvidenceBundleContractError,
     build_source_id as build_bundle_source_id,
 )
+from backend.app.fact_audit import (
+    audit_citation_scope,
+    audit_single_growth_response,
+)
 from backend.app.schemas import ChatResponse, Citation
 from backend.app.model_runtime import run_with_transient_retry
 from backend.app.services.global_growth_extraction import (
@@ -177,12 +181,15 @@ def build_deterministic_growth_answer(
             ],
         )
         citation = bundle.canonicalize_citations([source_id])[0]
-        return ChatResponse(
-            answer=f"2026 年全球 GDP 增长预测为 {value_percent:.1f}%。",
-            citations=[citation],
-            confidence=0.98,
-            mode="grounded",
-            disclaimer="内容仅供研究参考，不构成投资建议。",
+        return audit_single_growth_response(
+            ChatResponse(
+                answer=f"2026 年全球 GDP 增长预测为 {value_percent:.1f}%。",
+                citations=[citation],
+                confidence=0.98,
+                mode="grounded",
+                disclaimer="内容仅供研究参考，不构成投资建议。",
+            ),
+            bundle,
         )
 
     return None
@@ -217,15 +224,16 @@ async def answer_single_fact_question(
     if deterministic_answer is not None:
         return deterministic_answer
 
+    deps = build_deps(evidence)
     result = await run_with_transient_retry(
         lambda: controlled_macro_agent.run(
             question,
-            deps=build_deps(evidence),
+            deps=deps,
             # 没有 Tool；正常只需一次模型请求。
             usage_limits=UsageLimits(request_limit=3),
         ),
     )
-    return result.output
+    return audit_citation_scope(result.output, deps.bundle)
 
 
 async def main() -> None:
