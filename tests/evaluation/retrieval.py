@@ -122,7 +122,24 @@ def build_retrieval_case(case: dict[str, Any]) -> RetrievalCase:
         )
 
     route = str(case["expected_route"])
-    if route == "single_fact_global_growth":
+    custom_query = case.get("retrieval_query")
+    if custom_query is not None:
+        identity = case.get("report_identity")
+        if not identity:
+            raise ValueError("自定义检索评测必须提供完整报告身份。")
+        queries = (
+            RetrievalQuery(
+                label="topic_retrieval",
+                semantic_query=str(custom_query["semantic_query"]),
+                keyword_query=str(custom_query["keyword_query"]),
+                report_filter=ReportFilter(
+                    identity["institution"],
+                    identity["report_series"],
+                    identity["report_version"],
+                ),
+            ),
+        )
+    elif route == "single_fact_global_growth":
         try:
             plan = build_single_fact_search_plan(str(case["question"]))
         except UnsupportedSingleFactQuestionError:

@@ -158,3 +158,28 @@ def test_comparison_case_builds_one_query_per_report_version() -> None:
         "2026-01",
         "2026-06",
     ]
+
+
+def test_topic_case_uses_explicit_evaluation_query_without_changing_router() -> None:
+    case = build_retrieval_case(
+        {
+            "id": "ai_topic",
+            "question": "AI topic retrieval benchmark",
+            "expected_route": "topic_retrieval",
+            "expected_behavior": "answer",
+            "report_identity": {
+                "institution": "BIS",
+                "report_series": "BIS Annual Economic Report",
+                "report_version": "2024 Chapter III",
+            },
+            "retrieval_query": {
+                "semantic_query": "artificial intelligence economy",
+                "keyword_query": "\"artificial intelligence\" economy",
+            },
+            "gold_evidence": [],
+        }
+    )
+
+    assert case.queries[0].label == "topic_retrieval"
+    assert case.queries[0].report_filter.report_version == "2024 Chapter III"
+    assert case.queries[0].keyword_query == '"artificial intelligence" economy'
