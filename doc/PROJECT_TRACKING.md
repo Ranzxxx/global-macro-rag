@@ -12,7 +12,7 @@
 | 前端启动 | `cd frontend; npm run dev`。 |
 | 标准测试 | `python -m pytest tests -q`；前端为 `npm run lint` 和 `npm run build`。 |
 | 当前阶段 | 核心 RAG、前后端稳定性、首版宏观风险路线和 9 份报告批量入库验证已完成；`v0.1.0` 已发布，仓库已公开。 |
-| 下一学习目标 | 已完成 Research Harness 第一版；下一步把 EvidenceBundle、回答事实审计和多轮上下文接入 Harness，再测量 15 条评测的稳定通过率。 |
+| 下一学习目标 | `v0.2.0` 规划已冻结：先扩充 AI 5 篇和新能源汽车 5 篇官方宏观研报，再建设 EvidenceBundle、事实审计、RAG 可观测性与研究工作台体验。 |
 
 ## 当前已完成
 
@@ -80,6 +80,8 @@
 - [x] Research Harness 第一版通过 focused tests，保留现有三条业务路线和稳定错误映射。
 - [x] 新增不调用 DeepSeek 的检索级评测运行器，复用 15 条金标准以衡量全文、向量与 RRF 的 Recall、MRR、身份过滤和延迟；已在 `macro-corpus-2026-08-04` 的 9 份报告快照完成首次真实基线：RRF 在 11 条可回答用例的 Recall@5/10/20 均为 100%，身份过滤和 4 条控制用例均为 100%。
 - [x] 建立同步 PostgreSQL 连接池、独立向量候选策略和可验证 HNSW 索引迁移；本地 pgvector 0.8.5 已创建 `document_chunks_embedding_hnsw_idx`，完整 15 条检索复测保持 RRF Recall@5/10/20、身份过滤和控制用例均为 100%。
+- [ ] 完成 `v0.2.0`：AI 5 篇 + 新能源汽车 5 篇官方宏观语料、EvidenceBundle、事实审计、可观测评测、研究工作台优化与发布。
+- [x] 完成 v0.2.0 阶段 0 的 GitHub CLI 授权与自动 PR/merge 脚本准备；已验证账号对仓库有 admin/push 权限。当前 `main` 未配置分支保护，自动化仍会等待 CI checks 后合并。
 
 ## 路线图
 

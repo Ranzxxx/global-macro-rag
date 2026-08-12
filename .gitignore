@@ -19,5 +19,8 @@ doc/PROJECT_INTERVIEW_QUESTIONS.md
 
 scripts/.dev-processes.json
 
+# Local developer tools, such as the portable GitHub CLI used for PR automation.
+.tools/
+
 learning
 SKILLS
