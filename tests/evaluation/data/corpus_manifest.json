@@ -1,7 +1,7 @@
 {
-  "snapshot_id": "macro-corpus-2026-08-04",
-  "code_commit": "e97efaa",
-  "captured_on": "2026-08-04",
+  "snapshot_id": "macro-corpus-2026-08-12-v0-2-stage-1",
+  "code_commit": "44fd5ab",
+  "captured_on": "2026-08-12",
   "reports": [
     {
       "institution": "BIS",
@@ -74,6 +74,86 @@
       "content_sha256": "26b979eb197c903798b65d085ee5541c8e346d552d932c3c138a0c3d5950629f",
       "chunk_count": 791,
       "embedded_chunk_count": 791
+    },
+    {
+      "institution": "BIS",
+      "report_series": "BIS Annual Economic Report",
+      "report_version": "2024 Chapter III",
+      "content_sha256": "301e2ff4a018e14525cec128ade2815b8f1bce6591770c859b5ecd293b8d0f16",
+      "chunk_count": 135,
+      "embedded_chunk_count": 135
+    },
+    {
+      "institution": "IEA",
+      "report_series": "EV Battery Supply Chain Sustainability",
+      "report_version": "2024",
+      "content_sha256": "92440a6d1227cb834c315ed9427f4933e5aed40e04c5b93b3ac43fad1411b6fd",
+      "chunk_count": 64,
+      "embedded_chunk_count": 64
+    },
+    {
+      "institution": "IEA",
+      "report_series": "Global Critical Minerals Outlook",
+      "report_version": "2025",
+      "content_sha256": "278acd84c144c64023fbf2bb3c41206cd494081ec97c10ffed456f938f67687c",
+      "chunk_count": 626,
+      "embedded_chunk_count": 626
+    },
+    {
+      "institution": "IEA",
+      "report_series": "Global EV Outlook",
+      "report_version": "2025",
+      "content_sha256": "7522f23a3844c6a51190d6a6b70dd348ff1cc8061b1f5d8be2eecb25d6c20ce6",
+      "chunk_count": 472,
+      "embedded_chunk_count": 472
+    },
+    {
+      "institution": "IEA",
+      "report_series": "Global Supply Chains of EV Batteries",
+      "report_version": "2022",
+      "content_sha256": "544605fb39161cb2608450a65e1ab9d86cadc44f77b6470d85911390fe2b4187",
+      "chunk_count": 150,
+      "embedded_chunk_count": 150
+    },
+    {
+      "institution": "IEA",
+      "report_series": "World Energy Outlook Special Report",
+      "report_version": "2024",
+      "content_sha256": "04c824a8f0866c816fd8d7de01a2690e0737f4369244d2cb3572d5f424ba090e",
+      "chunk_count": 470,
+      "embedded_chunk_count": 470
+    },
+    {
+      "institution": "OECD",
+      "report_series": "OECD Artificial Intelligence Papers",
+      "report_version": "No. 29 (2024)",
+      "content_sha256": "e2bc37e1b85bf8886fcc2952776e8e8b73fd27941892defd29f6a7a9f4dc3965",
+      "chunk_count": 194,
+      "embedded_chunk_count": 194
+    },
+    {
+      "institution": "OECD",
+      "report_series": "OECD Artificial Intelligence Papers",
+      "report_version": "No. 41 (2025)",
+      "content_sha256": "ae374b6af8a57efe96486f663be561ebcbd9547f44d0ed19f2905ec629d5705b",
+      "chunk_count": 140,
+      "embedded_chunk_count": 140
+    },
+    {
+      "institution": "OECD",
+      "report_series": "OECD Artificial Intelligence Papers",
+      "report_version": "No. 51 (2025)",
+      "content_sha256": "de586e79714d3bf09e659ec3c9b60d2b40e9d429e8c0afc62218983e7a28ca36",
+      "chunk_count": 129,
+      "embedded_chunk_count": 129
+    },
+    {
+      "institution": "World Bank",
+      "report_series": "Digital Progress and Trends Report",
+      "report_version": "2025",
+      "content_sha256": "13932011b1fc7af49164c7f68c7f3949180234a57d44b538ad5f95c1743b1aa2",
+      "chunk_count": 109,
+      "embedded_chunk_count": 109
     }
   ]
 }

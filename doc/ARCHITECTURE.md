@@ -87,7 +87,7 @@ not_loaded -> loading -> ready
 | `document_chunks` | 文本、页码、chunk 顺序、token_count 和 1024 维 embedding。 |
 | `ingestion_runs` | 下载、解析、切块和入库任务状态及错误信息。 |
 
-当前真实语料目录包含 9 份报告，覆盖 BIS、IMF、OECD 和 World Bank；World Bank GEP 2026-01 和 2026-06 分别有 727、791 个 chunk，其他报告的 chunk 数由报告目录查询返回。
+当前真实语料目录包含 19 份报告，覆盖 BIS、IEA、IMF、OECD 和 World Bank；其中 v0.2.0 新增 AI 5 份和新能源汽车 5 份报告，共计 6551 个 chunk/embedding。World Bank GEP 2026-01 和 2026-06 分别有 727、791 个 chunk，其他报告的 chunk 数由报告目录查询返回。
 
 PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语义检索，RRF 只融合两路排名，不直接比较两个不同量纲的原始分数。FastAPI lifespan 会创建并在关闭时释放进程级同步 Psycopg 连接池；数据库不可用仍由 `/health/ready` 和聊天接口映射为稳定 503。全文候选数最多 20，向量候选数最多 100，默认向量侧使用 `max(全文候选数, 20, 最终返回数 × 4)`，但两路都保留完整三维报告身份过滤。
 
@@ -126,7 +126,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 1. 后端多轮上下文和会话持久化；
 2. 多轮评测、质量指标和回归门禁；
-3. 9 份报告批量摄取的幂等集成复验已完成，后续维护验证脚本；
+3. 19 份报告批量摄取的幂等集成复验已完成，后续维护验证脚本；
 4. 区域增长和结构化指标路线；
 5. 用户、私有文档、权限隔离和部署发布。
 

@@ -12,7 +12,7 @@
 - 支持单事实、全球增长版本比较和宏观风险三条受控研究路线；
 - 返回机构、报告系列、版本、官方 URL、页码和摘录等可追溯证据；
 - 前端提供回答类型、证据导航、版本比较卡片、风险卡片和本地会话管理；
-- 使用 15 条问题、当前 9 份报告和真实 DeepSeek 完成首版自动评测基线。
+- 使用 15 条问题、首版 9 份报告和真实 DeepSeek 完成自动评测基线；当前本地语料已扩展至 19 份报告。
 
 ## 当前边界
 
@@ -113,6 +113,8 @@ conda activate global-macro-rag
 python -m ingestion.download_gep_january_2026
 python -m ingestion.download_gep_june_2026
 python -m ingestion.download_selected_reports_2026
+# v0.2.0: AI 5 篇 + 新能源汽车 5 篇官方宏观报告
+python -m ingestion.download_v0_2_reports
 ```
 
 统一入库入口：
@@ -121,13 +123,13 @@ python -m ingestion.download_selected_reports_2026
 python -m ingestion.run_pdf_ingestion --document-id <document-id>
 ```
 
-验证当前 9 份报告的完整性和幂等性：
+验证当前 19 份报告的完整性和幂等性：
 
 ```powershell
 python scripts/verify_corpus_ingestion.py --repeat 2
 ```
 
-当前验证结果为 9 份报告、4062 个 chunk、4062 个 embedding；两轮共 18 次检查均安全跳过重复入库。只检查而不重复执行任务：
+当前 v0.2.0 语料快照为 19 份报告、6551 个 chunk、6551 个 embedding。只检查而不重复执行任务：
 
 ```powershell
 python scripts/verify_corpus_ingestion.py --check-only
@@ -169,7 +171,7 @@ python scripts/run_small_evaluation.py --validate-only
 python -u scripts/run_small_evaluation.py
 ```
 
-完整评测会调用真实 DeepSeek，可能产生 API 费用、受网络影响，并把结果写入被 Git 忽略的 `.evaluation-results/`。`--validate-only` 只检查 15 条问题、9 份报告快照和哈希/数量一致性，不调用模型。
+完整评测会调用真实 DeepSeek，可能产生 API 费用、受网络影响，并把结果写入被 Git 忽略的 `.evaluation-results/`。`--validate-only` 只检查 15 条问题、当前 19 份报告快照和哈希/数量一致性，不调用模型。
 
 ### 检索级评测
 
@@ -181,7 +183,7 @@ python scripts/run_retrieval_evaluation.py --validate-only
 python -u scripts/run_retrieval_evaluation.py
 ```
 
-完整运行仍需要本地 PostgreSQL、9 份报告快照和 BGE-M3；结果保存在 Git 忽略的 `.evaluation-results/retrieval/`。这套评测定位的是“正确证据有没有被找到”，不替代真实 DeepSeek 的最终回答评测。
+完整运行仍需要本地 PostgreSQL、19 份报告快照和 BGE-M3；结果保存在 Git 忽略的 `.evaluation-results/retrieval/`。这套评测定位的是“正确证据有没有被找到”，不替代真实 DeepSeek 的最终回答评测。
 
 ### 可扩展检索设置
 
@@ -214,7 +216,7 @@ python scripts/apply_hnsw_index.py
 - [项目知识文档](doc/GLOBAL_MACRO_RESEARCH_ASSISTANT_KNOWLEDGE.md)：概念、调试经验和可复用模式；
 - [评测基线](doc/EVALUATION_BASELINE.md)：15 条问题、9 份报告和评分规则；
 - [开源准备清单](doc/OPEN_SOURCE_READINESS.md)：发布前缺口与验收项；
-- [报告来源与资料边界](doc/DATA_SOURCES.md)：9 份报告的官方来源、哈希和不随仓库分发的边界；
+- [报告来源与资料边界](doc/DATA_SOURCES.md)：19 份报告的官方来源、哈希和不随仓库分发的边界；
 - [贡献指南](CONTRIBUTING.md)：分支、测试、提交和 Pull Request 约定；
 - [安全说明](SECURITY.md)：密钥、资料和漏洞报告边界；
 - [前端说明](frontend/README.md)：前端本地运行和职责边界。
