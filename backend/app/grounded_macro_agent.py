@@ -76,9 +76,10 @@ grounded_macro_agent: Agent[GroundedMacroDeps, ChatResponse] = Agent(
 )
 
 # 单次用户问题的资源预算。
-# 正常路径通常是：1 次工具调用 + 2 次模型请求（决定调用工具、生成最终答案）。
+# 改写问法可能需要多次受控检索；保留有界预算，避免第 5 次检索前
+# 把本可完成的回答错误判为预算耗尽。
 RUN_USAGE_LIMITS = UsageLimits(
-    tool_calls_limit=4,
+    tool_calls_limit=5,
     request_limit=6,
 )
 
