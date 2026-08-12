@@ -17,6 +17,9 @@ from backend.app.services.vector_search import (
 
 
 RRF_K = 60
+MAX_FULL_TEXT_CANDIDATE_LIMIT = 20
+MAX_VECTOR_CANDIDATE_LIMIT = 100
+MIN_VECTOR_CANDIDATE_LIMIT = 20
 
 
 @dataclass(frozen=True)
@@ -103,6 +106,7 @@ class HybridSearchService:
         report_version: str | None = None,
         limit: int = 5,
         candidate_limit: int = 10,
+        vector_candidate_limit: int | None = None,
         institution: str | None = None,
         report_series: str | None = None,
     ) -> list[HybridSearchResult]:
@@ -112,9 +116,24 @@ class HybridSearchService:
         if not keyword_query.strip():
             raise ValueError("keyword_query 不能为空。")
 
-        if not 1 <= limit <= candidate_limit <= 20:
+        if not 1 <= limit <= candidate_limit <= MAX_FULL_TEXT_CANDIDATE_LIMIT:
             raise ValueError(
-                "必须满足 1 <= limit <= candidate_limit <= 20。"
+                "必须满足 1 <= limit <= candidate_limit <= "
+                f"{MAX_FULL_TEXT_CANDIDATE_LIMIT}。"
+            )
+
+        if vector_candidate_limit is None:
+            resolved_vector_candidate_limit = max(
+                candidate_limit,
+                MIN_VECTOR_CANDIDATE_LIMIT,
+                limit * 4,
+            )
+        else:
+            resolved_vector_candidate_limit = vector_candidate_limit
+        if not limit <= resolved_vector_candidate_limit <= MAX_VECTOR_CANDIDATE_LIMIT:
+            raise ValueError(
+                "vector_candidate_limit 必须满足 "
+                f"{limit} <= value <= {MAX_VECTOR_CANDIDATE_LIMIT}。"
             )
 
         full_text_results = self._full_text_search.search_reports(
@@ -130,7 +149,7 @@ class HybridSearchService:
             institution=institution,
             report_series=report_series,
             report_version=report_version,
-            limit=candidate_limit,
+            limit=resolved_vector_candidate_limit,
         )
 
         return reciprocal_rank_fusion(
@@ -145,6 +164,7 @@ class HybridSearchService:
         report_version: str | None = None,
         limit: int = 5,
         candidate_limit: int = 10,
+        vector_candidate_limit: int | None = None,
     ) -> tuple[SingleFactSearchPlan, list[HybridSearchResult]]:
         """执行受控的“单一事实”混合检索路线。
 
@@ -159,6 +179,7 @@ class HybridSearchService:
             plan=plan,
             limit=limit,
             candidate_limit=candidate_limit,
+            vector_candidate_limit=vector_candidate_limit,
         )
         return plan, results
 
@@ -167,6 +188,7 @@ class HybridSearchService:
         plan: SingleFactSearchPlan,
         limit: int = 5,
         candidate_limit: int = 10,
+        vector_candidate_limit: int | None = None,
     ) -> list[HybridSearchResult]:
         """执行已经生成且已校验的受控检索计划。"""
         return self.search_reports(
@@ -177,6 +199,7 @@ class HybridSearchService:
             report_version=plan.report_version,
             limit=limit,
             candidate_limit=candidate_limit,
+            vector_candidate_limit=vector_candidate_limit,
         )
 
 

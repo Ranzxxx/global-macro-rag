@@ -89,7 +89,9 @@ not_loaded -> loading -> ready
 
 当前真实语料目录包含 9 份报告，覆盖 BIS、IMF、OECD 和 World Bank；World Bank GEP 2026-01 和 2026-06 分别有 727、791 个 chunk，其他报告的 chunk 数由报告目录查询返回。
 
-PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语义检索，RRF 只融合两路排名，不直接比较两个不同量纲的原始分数。
+PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语义检索，RRF 只融合两路排名，不直接比较两个不同量纲的原始分数。FastAPI lifespan 会创建并在关闭时释放进程级同步 Psycopg 连接池；数据库不可用仍由 `/health/ready` 和聊天接口映射为稳定 503。全文候选数最多 20，向量候选数最多 100，默认向量侧使用 `max(全文候选数, 20, 最终返回数 × 4)`，但两路都保留完整三维报告身份过滤。
+
+`infra/postgres/migrations/004_add_document_chunks_embedding_hnsw_idx.sql` 为 pgvector HNSW 索引迁移。因为 `CREATE INDEX CONCURRENTLY` 不能在事务中执行，必须通过 `scripts/apply_hnsw_index.py` 使用独立 autocommit 连接执行；脚本会拒绝无效索引并检查访问方法、余弦操作符类和 partial predicate。Compose 对 `migrations/` 的挂载不会自动执行该迁移。
 
 ## 7. API 与前端
 
