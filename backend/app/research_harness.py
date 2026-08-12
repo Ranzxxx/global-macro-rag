@@ -21,6 +21,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from backend.app.fact_audit import FactAuditError
+from backend.app.model_runtime import ModelRequestTimeoutError
 from backend.app.research_trace import (
     LoggingResearchTraceSink,
     ResearchFailureCategory,
@@ -62,6 +63,8 @@ def classify_research_failure(exc: Exception) -> ResearchFailureCategory:
 
     if isinstance(exc, FactAuditError):
         return ResearchFailureCategory.FACT_AUDIT
+    if isinstance(exc, ModelRequestTimeoutError):
+        return ResearchFailureCategory.MODEL
     if isinstance(exc, ResearchHarnessContractError):
         return ResearchFailureCategory.CONTRACT
     if isinstance(exc, ReportSelectionRequiredError):
