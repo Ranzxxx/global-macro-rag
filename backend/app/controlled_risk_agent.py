@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 
 from pydantic_ai import Agent, ModelRetry, RunContext, UsageLimits
 
-from backend.app.controlled_macro_agent import (
-    build_source_id,
-    model,
+from backend.app.controlled_macro_agent import model
+from backend.app.evidence_bundle import (
+    EvidenceBundle,
+    EvidenceBundleContractError,
 )
 from backend.app.schemas import ChatResponse, Citation
 from backend.app.model_runtime import run_with_transient_retry
@@ -25,32 +26,27 @@ from backend.app.services.report_search import DatabaseSettings
 class ControlledRiskDeps:
     """宏观风险 Agent 只能使用应用层固定的证据。"""
 
-    evidence: list[MacroRiskEvidence]
-    citations_by_id: dict[str, Citation] = field(default_factory=dict)
+    bundle: EvidenceBundle
+
+    @property
+    def citations_by_id(self) -> dict[str, Citation]:
+        return self.bundle.citations_by_id
 
 
 def build_risk_deps(evidence: list[MacroRiskEvidence]) -> ControlledRiskDeps:
     """为风险证据建立 canonical citation 映射。"""
-    citations_by_id: dict[str, Citation] = {}
-
-    for item in evidence:
-        result = item.result
-        source_id = build_source_id(result)
-        citations_by_id[source_id] = Citation(
-            source_id=source_id,
-            title=(
-                f"{result.institution} — "
-                f"{result.report_series} ({result.report_version})"
-            ),
-            url=result.source_url,
-            page_start=result.page_start,
-            page_end=result.page_end,
-            excerpt=result.content.replace("\n", " ").strip()[:500],
-        )
-
     return ControlledRiskDeps(
-        evidence=evidence,
-        citations_by_id=citations_by_id,
+        bundle=EvidenceBundle.from_hybrid_results(
+            route="macro_risk_analysis",
+            results=[item.result for item in evidence],
+            provenance_by_chunk={
+                item.result.chunk_id: {
+                    "risk_topics": ",".join(item.topics),
+                    "risk_topic_labels": ",".join(item.topic_labels),
+                }
+                for item in evidence
+            },
+        ),
     )
 
 
@@ -77,29 +73,7 @@ def add_fixed_risk_evidence(
     ctx: RunContext[ControlledRiskDeps],
 ) -> str:
     """把固定证据和覆盖主题放入模型上下文。"""
-    if not ctx.deps.evidence:
-        return "本次没有检索到可用证据。不得编造风险分析或引用。"
-
-    evidence_parts: list[str] = []
-    for item in ctx.deps.evidence:
-        result = item.result
-        source_id = build_source_id(result)
-        topics = "、".join(item.topic_labels)
-        excerpt = result.content.replace("\n", " ").strip()[:500]
-        evidence_parts.append(
-            f"来源标识：{source_id}\n"
-            f"检索主题：{topics}\n"
-            f"机构：{result.institution}\n"
-            f"报告：{result.report_series}\n"
-            f"版本：{result.report_version}\n"
-            f"页码：{result.page_start}-{result.page_end}\n"
-            f"证据：{excerpt}"
-        )
-
-    return (
-        "以下是本次唯一允许使用的研报证据：\n\n"
-        + "\n\n---\n\n".join(evidence_parts)
-    )
+    return ctx.deps.bundle.format_for_model()
 
 
 @controlled_risk_agent.output_validator
@@ -111,7 +85,7 @@ def validate_controlled_risk_answer(
     if output.mode != "grounded":
         raise ModelRetry("风险分析链路的 mode 必须为 grounded。")
 
-    if not ctx.deps.citations_by_id:
+    if ctx.deps.bundle.is_empty:
         if output.citations or output.risk_analysis:
             raise ModelRetry("没有证据时风险分析和 citations 必须为空。")
         if output.confidence > 0.2:
@@ -121,28 +95,17 @@ def validate_controlled_risk_answer(
     if output.risk_analysis is None:
         raise ModelRetry("有风险证据时必须返回 risk_analysis。")
 
-    allowed_source_ids = set(ctx.deps.citations_by_id)
     used_source_ids: list[str] = []
     for risk in output.risk_analysis.risks:
-        unknown_source_ids = set(risk.source_ids) - allowed_source_ids
-        if unknown_source_ids:
-            raise ModelRetry(
-                "风险条目引用了本次不存在的来源："
-                f"{sorted(unknown_source_ids)}。"
-            )
         used_source_ids.extend(risk.source_ids)
 
-    cited_source_ids = {citation.source_id for citation in output.citations}
-    unknown_citations = cited_source_ids - allowed_source_ids
-    if unknown_citations:
-        raise ModelRetry(
-            f"回答引用了本次不存在的来源：{sorted(unknown_citations)}。"
+    try:
+        canonical_citations = ctx.deps.bundle.canonicalize_citations(
+            used_source_ids,
+            require_at_least_one=True,
         )
-
-    canonical_citations = [
-        ctx.deps.citations_by_id[source_id]
-        for source_id in dict.fromkeys(used_source_ids)
-    ]
+    except EvidenceBundleContractError as exc:
+        raise ModelRetry(str(exc)) from exc
     return output.model_copy(update={"citations": canonical_citations})
 
 

@@ -19,7 +19,8 @@
     -> 查询规划器
     -> PostgreSQL 全文检索 + pgvector 向量检索
     -> RRF 混合排序
-    -> 固定证据交给 PydanticAI Agent
+    -> EvidenceBundle（固定证据、确定性事实、检索摘要）
+    -> 确定性计算 / 固定证据交给 PydanticAI Agent
     -> ChatResponse：answer、citations、confidence、mode、comparison、disclaimer
 ```
 
@@ -46,7 +47,7 @@
     -> 受控 Agent 输出 1-4 项结构化风险
 ```
 
-当前四类子查询为增长下行、通胀与政策、贸易与地缘政治、金融稳定与债务。风险回答中的 `source_ids` 必须来自本次固定证据，标题、URL、页码和摘录由后端 canonical citation 回填。
+当前四类子查询为增长下行、通胀与政策、贸易与地缘政治、金融稳定与债务。风险回答中的 `source_ids` 必须来自本次 `EvidenceBundle`，标题、URL、页码和摘录由后端 canonical citation 回填。
 
 ## 4. 模型生命周期
 
@@ -111,7 +112,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 设计参考了 [OpenAI Agents SDK 的 Runner 与 guardrails](https://openai.github.io/openai-agents-python/running_agents/)、[OpenAI Agents SDK tracing](https://openai.github.io/openai-agents-python/tracing/)、[Pydantic Graph 的显式 decision nodes](https://ai.pydantic.dev/graph/beta/decisions/) 和 [LangGraph 的状态化编排能力](https://langchain-ai.github.io/langgraph/reference/)，但当前实现不新增这些框架依赖。
 
-第一版 Harness 有意不持久化运行状态、不实现 `conversation_id`，也不替换现有三条路线内部的 EvidenceBundle；这些属于后续版本的扩展点。
+v0.2.0 的第一项架构升级已实现内部 `EvidenceBundle`：单事实、版本比较和宏观风险路线都以它保存真实 chunk 身份、报告三维身份、页码、官方 URL、摘录和检索 provenance。版本比较还把代码提取的数值保存为 `DeterministicFact`。Bundle 是引用白名单和 canonical metadata 的唯一来源；它仅在后端内部流转，因此现有 `ChatResponse` API 保持兼容。后续 Fact Audit 会在此契约上验证数值、年份、单位、版本和 citation 一致性。
 
 ## 9. 会话与多轮上下文计划
 
