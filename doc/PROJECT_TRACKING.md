@@ -81,7 +81,7 @@
 - [x] 新增不调用 DeepSeek 的检索级评测运行器，复用 15 条金标准以衡量全文、向量与 RRF 的 Recall、MRR、身份过滤和延迟；已在 `macro-corpus-2026-08-04` 的 9 份报告快照完成首次真实基线：RRF 在 11 条可回答用例的 Recall@5/10/20 均为 100%，身份过滤和 4 条控制用例均为 100%。
 - [x] 建立同步 PostgreSQL 连接池、独立向量候选策略和可验证 HNSW 索引迁移；本地 pgvector 0.8.5 已创建 `document_chunks_embedding_hnsw_idx`，完整 15 条检索复测保持 RRF Recall@5/10/20、身份过滤和控制用例均为 100%。
 - [ ] 完成 `v0.2.0`：AI 5 篇 + 新能源汽车 5 篇官方宏观语料、EvidenceBundle、事实审计、可观测评测、研究工作台优化与发布。
-- [x] 完成 v0.2.0 阶段 0 的 GitHub CLI 授权与自动 PR/merge 脚本准备；已验证账号对仓库有 admin/push 权限。当前 `main` 未配置分支保护，自动化仍会等待 CI checks 后合并。
+- [x] 完成 v0.2.0 阶段 0 的 GitHub CLI 授权与自动 PR/merge 脚本准备；已验证账号对仓库有 admin/push 权限。当前 `main` 未配置分支保护，自动化仍会等待 CI checks 后合并，并对 GitHub HTTP 502/503/504 作有限重试。
 
 ## 路线图
 
