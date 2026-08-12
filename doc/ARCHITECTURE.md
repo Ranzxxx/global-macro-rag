@@ -102,7 +102,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 `backend/app/schemas.py` 定义 `ChatRequest`、`Citation`、`GlobalGrowthComparison` 和 `ChatResponse`。前端通过 `NEXT_PUBLIC_API_BASE_URL` 请求后端，默认地址为 `http://127.0.0.1:8000`。
 
-受控 Agent 的单事实 validator 会清空 `comparison` 和 `risk_analysis`，确保模型不能把其他路线的结构化字段带入单事实响应。普通 grounded 路线最多允许 5 次受控检索 Tool 调用和 6 次模型请求，以覆盖改写问法仍保持资源上限。模型 API 错误、瞬态结构化输出错误和单次请求超时（默认 60 秒）都使用有限重试；重试耗尽后由 API 返回 `model_service_unavailable` 和 HTTP 503。超时会在 Harness 的安全 trace 中归类为 `model`，不会记录用户问题或异常原文。
+受控 Agent 的单事实 validator 会清空 `comparison` 和 `risk_analysis`，确保模型不能把其他路线的结构化字段带入单事实响应。普通 grounded 路线最多允许 7 次受控检索 Tool 调用和 6 次模型请求，以覆盖改写问法中已观测到的 `1 + 2 + 2 + 2` 并行检索批次，同时保持明确资源上限。模型 API 错误、瞬态结构化输出错误和单次请求超时（默认 60 秒）都使用有限重试；重试耗尽后由 API 返回 `model_service_unavailable` 和 HTTP 503。超时会在 Harness 的安全 trace 中归类为 `model`，不会记录用户问题或异常原文。
 
 前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片、结构化风险卡片、回答类型标签、证据快捷导航、可信报告范围卡片和固定免责声明。报告范围只消费 `/api/v1/reports` 返回的目录，不自行推断数据库内容；用户可以一键复制当前回答的引用，单条来源链接始终使用后端回填的官方 URL。报告身份不足、证据不足和 Fact Audit 错误会显示为可恢复提示，指导用户补全机构、报告系列与版本。
 

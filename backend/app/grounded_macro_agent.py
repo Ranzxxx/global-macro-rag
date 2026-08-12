@@ -76,10 +76,10 @@ grounded_macro_agent: Agent[GroundedMacroDeps, ChatResponse] = Agent(
 )
 
 # 单次用户问题的资源预算。
-# 改写问法可能需要多次受控检索；保留有界预算，避免第 5 次检索前
-# 把本可完成的回答错误判为预算耗尽。
+# 改写问法可能在同一轮并行提出两次受控检索。7 次上限覆盖已经观测到的
+# 1 + 2 + 2 + 2 批次，同时仍保留明确的外部检索资源边界。
 RUN_USAGE_LIMITS = UsageLimits(
-    tool_calls_limit=5,
+    tool_calls_limit=7,
     request_limit=6,
 )
 
