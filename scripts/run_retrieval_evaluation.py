@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -45,6 +47,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--case-id", action="append", dest="case_ids")
     parser.add_argument(
+        "--expected-case-count",
+        type=int,
+        help="显式校验任意评测集的用例数；默认小型基线固定为 15 条。",
+    )
+    parser.add_argument(
         "--validate-only",
         action="store_true",
         help="只验证 15 条数据、路线计划和语料快照，不初始化 BGE-M3。",
@@ -52,9 +59,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def select_cases(cases: list[dict[str, Any]], case_ids: list[str] | None) -> list[dict[str, Any]]:
-    if len(cases) != 15:
-        raise RuntimeError(f"当前小型评测集应为 15 条，实际为 {len(cases)} 条。")
+def select_cases(
+    cases: list[dict[str, Any]],
+    case_ids: list[str] | None,
+    expected_case_count: int | None,
+) -> list[dict[str, Any]]:
+    expected = expected_case_count
+    if expected is None and not case_ids:
+        expected = 15
+    if expected is not None and len(cases) != expected:
+        raise RuntimeError(f"评测集应为 {expected} 条，实际为 {len(cases)} 条。")
     if len({case["id"] for case in cases}) != len(cases):
         raise RuntimeError("评测集存在重复 id。")
     if not case_ids:
@@ -148,9 +162,26 @@ def build_markdown_summary(summary: list[dict[str, Any]]) -> str:
     return header + "\n".join(rows) + "\n"
 
 
+def repository_commit() -> str | None:
+    """读取当前代码快照；Git 不可用时显式记录为空而不是伪造版本。"""
+
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
 def main() -> int:
     args = parse_args()
-    raw_cases = select_cases(load_jsonl(args.dataset), args.case_ids)
+    raw_cases = select_cases(
+        load_jsonl(args.dataset),
+        args.case_ids,
+        args.expected_case_count,
+    )
     retrieval_cases = [build_retrieval_case(case) for case in raw_cases]
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
 
@@ -192,6 +223,8 @@ def main() -> int:
     metadata = {
         "run_id": run_id,
         "snapshot_id": manifest["snapshot_id"],
+        "code_commit": repository_commit(),
+        "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
         "evaluation_mode": "retrieval_only",
         "max_candidates": MAX_CANDIDATES,
         "top_k_values": list(TOP_K_VALUES),

@@ -20,6 +20,13 @@ from enum import StrEnum
 from time import perf_counter
 from uuid import uuid4
 
+from backend.app.fact_audit import FactAuditError
+from backend.app.research_trace import (
+    LoggingResearchTraceSink,
+    ResearchFailureCategory,
+    ResearchTrace,
+    ResearchTraceSink,
+)
 from backend.app.schemas import ChatResponse
 from backend.app.services.query_planner import (
     ReportSelectionRequiredError,
@@ -48,6 +55,24 @@ class ResearchRoute(StrEnum):
 
 class ResearchHarnessContractError(ValueError):
     """handler 返回结果不符合公共研究回答契约。"""
+
+
+def classify_research_failure(exc: Exception) -> ResearchFailureCategory:
+    """将内部异常归为安全、有限的失败类别，而非记录异常原文。"""
+
+    if isinstance(exc, FactAuditError):
+        return ResearchFailureCategory.FACT_AUDIT
+    if isinstance(exc, ResearchHarnessContractError):
+        return ResearchFailureCategory.CONTRACT
+    if isinstance(exc, ReportSelectionRequiredError):
+        return ResearchFailureCategory.ROUTING
+    if exc.__class__.__module__.startswith("psycopg"):
+        return ResearchFailureCategory.DATABASE
+    if exc.__class__.__name__ in {"EmbeddingModelInitializationError"}:
+        return ResearchFailureCategory.RETRIEVAL
+    if exc.__class__.__module__.startswith("pydantic_ai"):
+        return ResearchFailureCategory.MODEL
+    return ResearchFailureCategory.UNKNOWN
 
 
 @dataclass(frozen=True)
@@ -156,8 +181,13 @@ def audit_chat_response(response: ChatResponse) -> ChatResponse:
 class ResearchHarness:
     """统一编排当前四种研究回答路线。"""
 
-    def __init__(self, handlers: ResearchHandlers) -> None:
+    def __init__(
+        self,
+        handlers: ResearchHandlers,
+        trace_sink: ResearchTraceSink | None = None,
+    ) -> None:
         self._handlers = handlers
+        self._trace_sink = trace_sink or LoggingResearchTraceSink(logger)
 
     async def run(self, question: str) -> ChatResponse:
         """选择路线、执行 handler、审计结果并记录安全 trace。"""
@@ -175,10 +205,13 @@ class ResearchHarness:
             ResearchRoute.GROUNDED_GENERAL: self._handlers.grounded,
         }[selection.route]
 
-        logger.info(
-            "research_harness_started trace_id=%s route=%s",
-            trace_id,
-            selection.route.value,
+        self._trace_sink.record(
+            ResearchTrace(
+                trace_id=trace_id,
+                route=selection.route.value,
+                status="started",
+                elapsed_ms=0.0,
+            )
         )
 
         try:
@@ -188,23 +221,28 @@ class ResearchHarness:
                     "研究路线 handler 必须返回 ChatResponse。"
                 )
             audited_response = audit_chat_response(response)
-        except Exception:
+        except Exception as exc:
             elapsed_ms = round((perf_counter() - started_at) * 1000, 2)
-            logger.exception(
-                "research_harness_failed trace_id=%s route=%s elapsed_ms=%s",
-                trace_id,
-                selection.route.value,
-                elapsed_ms,
+            failure_category = classify_research_failure(exc)
+            self._trace_sink.record(
+                ResearchTrace(
+                    trace_id=trace_id,
+                    route=selection.route.value,
+                    status="failed",
+                    elapsed_ms=elapsed_ms,
+                    failure_category=failure_category,
+                )
             )
             raise
 
         elapsed_ms = round((perf_counter() - started_at) * 1000, 2)
-        logger.info(
-            "research_harness_completed trace_id=%s route=%s elapsed_ms=%s "
-            "citation_count=%s",
-            trace_id,
-            selection.route.value,
-            elapsed_ms,
-            len(audited_response.citations),
+        self._trace_sink.record(
+            ResearchTrace(
+                trace_id=trace_id,
+                route=selection.route.value,
+                status="completed",
+                elapsed_ms=elapsed_ms,
+                citation_count=len(audited_response.citations),
+            )
         )
         return audited_response

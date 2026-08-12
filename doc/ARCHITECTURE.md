@@ -112,7 +112,7 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 `backend/app/research_harness.py` 是当前后端研究请求的统一编排层。它借鉴 Runner/Orchestrator、guardrail 和显式分支的设计，将请求按“版本比较 → 宏观风险 → 单一事实 → 普通 grounded”顺序选择路线，再通过依赖注入的 handler 执行业务路线。具体路线仍由 `query_planner.py`、RAG 服务和受控 Agent 负责，Harness 不直接连接数据库或决定报告身份。
 
-所有路线返回 HTTP 响应前都会经过共享输出审计：必须是 `grounded`、使用固定免责声明、引用包含真实标题和 URL，且版本比较与风险结构不能同时出现。Harness 还记录不含问题正文和证据全文的 `trace_id`、路线、耗时、引用数量和失败状态，便于后续接入更完整的评测与可观测性。
+所有路线返回 HTTP 响应前都会经过共享输出审计：必须是 `grounded`、使用固定免责声明、引用包含真实标题和 URL，且版本比较与风险结构不能同时出现。Harness 现在为开始、完成和失败各记录一条安全 trace：`trace_id`、路线、状态、耗时、引用数量和有限失败类别。trace 明确不包含问题正文、PDF 正文、异常原文、密钥或连接串；失败类别仅为 routing、retrieval、fact_audit、model、database、contract 和 unknown。
 
 设计参考了 [OpenAI Agents SDK 的 Runner 与 guardrails](https://openai.github.io/openai-agents-python/running_agents/)、[OpenAI Agents SDK tracing](https://openai.github.io/openai-agents-python/tracing/)、[Pydantic Graph 的显式 decision nodes](https://ai.pydantic.dev/graph/beta/decisions/) 和 [LangGraph 的状态化编排能力](https://langchain-ai.github.io/langgraph/reference/)，但当前实现不新增这些框架依赖。
 

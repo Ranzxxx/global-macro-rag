@@ -12,6 +12,7 @@ from backend.app.research_harness import (
     audit_chat_response,
     select_research_route,
 )
+from backend.app.research_trace import ResearchFailureCategory, ResearchTrace
 from backend.app.schemas import ChatResponse
 
 
@@ -126,3 +127,48 @@ def test_harness_rejects_mixed_structured_outputs() -> None:
 
     with pytest.raises(ResearchHarnessContractError):
         audit_chat_response(invalid)
+
+
+class _TraceSink:
+    def __init__(self) -> None:
+        self.traces: list[ResearchTrace] = []
+
+    def record(self, trace: ResearchTrace) -> None:
+        self.traces.append(trace)
+
+
+def test_harness_records_safe_start_and_completion_traces() -> None:
+    async def handler(_: str) -> ChatResponse:
+        return _response()
+
+    sink = _TraceSink()
+    harness = ResearchHarness(
+        ResearchHandlers(handler, handler, handler, handler),
+        trace_sink=sink,
+    )
+
+    asyncio.run(harness.run("请解释宏观研究中的通胀传导机制。"))
+
+    assert [trace.status for trace in sink.traces] == ["started", "completed"]
+    assert sink.traces[-1].citation_count == 0
+    assert "question" not in sink.traces[-1].as_log_fields()
+
+
+def test_harness_classifies_fact_audit_failure_without_recording_message() -> None:
+    from backend.app.fact_audit import FactAuditCode, FactAuditError
+
+    async def handler(_: str) -> ChatResponse:
+        raise FactAuditError(FactAuditCode.EVIDENCE_FACT_MISMATCH, "secret detail")
+
+    sink = _TraceSink()
+    harness = ResearchHarness(
+        ResearchHandlers(handler, handler, handler, handler),
+        trace_sink=sink,
+    )
+
+    with pytest.raises(FactAuditError):
+        asyncio.run(harness.run("请解释宏观研究中的通胀传导机制。"))
+
+    assert sink.traces[-1].status == "failed"
+    assert sink.traces[-1].failure_category == ResearchFailureCategory.FACT_AUDIT
+    assert "secret detail" not in str(sink.traces[-1].as_log_fields())
