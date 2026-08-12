@@ -106,6 +106,7 @@ BIS 风险问题全量运行中出现过一次 500，随后单独运行通过。
 ## 6. 当前限制
 
 - `ChatResponse` 没有显式返回 route 字段，当前通过 `comparison`、`risk_analysis` 等结构化字段判断响应形态；单事实路线的额外 `risk_analysis` 已证明这种输出契约需要继续收紧。
-- 当前统计的是“返回引用中是否包含金标准证据”，不是内部检索 Top-K 的完整 Recall@K；若要获得真正的检索 Recall@5/10，需要增加评测追踪接口或直接调用检索服务。
+- 已新增 `scripts/run_retrieval_evaluation.py`：它直接调用全文、向量和 RRF 检索服务，不调用 DeepSeek，并复用本文件所述的金标准页码和证据锚点。它记录 Case Recall、Evidence Recall、MRR、报告身份匹配率、空结果控制和分步骤耗时；完整运行结果保存在 `.evaluation-results/retrieval/`。在 `macro-corpus-2026-08-04`（9 份报告）上的首次真实基线中，RRF 的 Case Recall / Evidence Recall 在 Top-5、10、20 均为 100%，MRR 为 0.8030；全文检索的 Case Recall@5 为 54.55%，向量检索的 Case Recall@5 为 72.73%。三种模式的报告身份匹配率和 4 条控制用例通过率均为 100%。
+- 金标准包含“全球经济增长率”这类同义表达，而当前生产 `query_planner` 只直接识别“全球增长 / global growth / global GDP”。检索评测为这类已经人工确认了完整报告身份的用例使用固定 canonical 查询，确保不会因路由器词表不足而从 Recall 分母中消失；它同时揭示了后续应扩展路由器同义词覆盖的产品缺口。
 - 真实 DeepSeek 评测依赖 API Key、网络、BGE-M3 和 PostgreSQL，不应作为普通单元测试的前提。
 - 当前评测固定 9 份报告；区域路线完成后应新增区域问题，而不是修改这 15 条基线。
