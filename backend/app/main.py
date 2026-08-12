@@ -50,7 +50,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Global Macro Research Assistant",
-    version="0.1.0",
+    version="0.2.0",
     description="基于公开、可追溯宏观资料的全球宏观研究助手。",
     lifespan=lifespan,
 )

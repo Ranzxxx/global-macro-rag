@@ -14,6 +14,14 @@ npm run dev
 
 浏览器打开 <http://localhost:3000>。默认 API 地址为 `http://127.0.0.1:8000`；需要时修改 `.env.local` 中的 `NEXT_PUBLIC_API_BASE_URL`。
 
+如需在本地开发时查看安全研究摘要，可在 `.env.local` 增加：
+
+```text
+NEXT_PUBLIC_RESEARCH_DEBUG=true
+```
+
+该开关只在 `npm run dev` 的开发模式生效；它只展示路线、证据数量、输出模式和置信度，不展示问题全文、PDF 正文、密钥或后端 trace。
+
 可用命令：
 
 ```powershell
@@ -27,6 +35,7 @@ npm run start
 
 - 展示聊天回答、回答类型、加载状态、错误恢复提示和固定免责声明；
 - 展示来源折叠、页码引用、版本比较卡片和结构化风险卡片；
+- 展示可信报告范围、AI / 新能源汽车语料主题提示、路线/消歧建议，并可一键复制当前回答的引用；
 - 提供固定视口的研究工作台和左侧会话管理；
 - 在当前浏览器 origin 的 `localStorage` 中保存会话、消息、标题和更新时间。
 
