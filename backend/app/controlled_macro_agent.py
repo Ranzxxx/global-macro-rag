@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pydantic import SecretStr
@@ -12,6 +12,12 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from backend.app.evidence_bundle import (
+    DeterministicFact,
+    EvidenceBundle,
+    EvidenceBundleContractError,
+    build_source_id as build_bundle_source_id,
+)
 from backend.app.schemas import ChatResponse, Citation
 from backend.app.model_runtime import run_with_transient_retry
 from backend.app.services.global_growth_extraction import (
@@ -45,41 +51,32 @@ class ModelSettings(BaseSettings):
 class ControlledMacroDeps:
     """回答阶段的依赖：已经检索完成的固定证据。"""
 
-    evidence: list[HybridSearchResult]
-    citations_by_id: dict[str, Citation] = field(default_factory=dict)
+    bundle: EvidenceBundle
+
+    @property
+    def evidence(self):
+        """兼容模型上下文调用方；真实证据由 bundle 承载。"""
+        return self.bundle.evidence
+
+    @property
+    def citations_by_id(self) -> dict[str, Citation]:
+        return self.bundle.citations_by_id
 
 
 def build_source_id(result: HybridSearchResult) -> str:
     """一个 source_id 精确指向本次检索出的某个 chunk。"""
-    return (
-        f"source-document-{result.document_id}-"
-        f"chunk-{result.chunk_id}"
-    )
+    return build_bundle_source_id(result.document_id, result.chunk_id)
 
 
 def build_deps(
     evidence: list[HybridSearchResult],
 ) -> ControlledMacroDeps:
     """将检索结果转换为 Agent 可使用的证据与正式引用。"""
-    citations_by_id: dict[str, Citation] = {}
-
-    for result in evidence:
-        source_id = build_source_id(result)
-        citations_by_id[source_id] = Citation(
-            source_id=source_id,
-            title=(
-                f"{result.institution} — "
-                f"{result.report_series} ({result.report_version})"
-            ),
-            url=result.source_url,
-            page_start=result.page_start,
-            page_end=result.page_end,
-            excerpt=result.content.replace("\n", " ").strip()[:500],
-        )
-
     return ControlledMacroDeps(
-        evidence=evidence,
-        citations_by_id=citations_by_id,
+        bundle=EvidenceBundle.from_hybrid_results(
+            route="single_fact_global_growth",
+            results=evidence,
+        ),
     )
 
 
@@ -115,28 +112,7 @@ def add_fixed_evidence(
     ctx: RunContext[ControlledMacroDeps],
 ) -> str:
     """把固定证据放入本次模型上下文，而不是暴露为 Tool。"""
-    if not ctx.deps.evidence:
-        return "本次没有检索到可用证据。不得编造答案或引用。"
-
-    evidence_parts: list[str] = []
-
-    for result in ctx.deps.evidence:
-        source_id = build_source_id(result)
-        excerpt = result.content.replace("\n", " ").strip()[:500]
-
-        evidence_parts.append(
-            f"来源标识：{source_id}\n"
-            f"机构：{result.institution}\n"
-            f"报告：{result.report_series}\n"
-            f"版本：{result.report_version}\n"
-            f"页码：{result.page_start}-{result.page_end}\n"
-            f"证据：{excerpt}"
-        )
-
-    return (
-        "以下是本次唯一允许使用的研报证据：\n\n"
-        + "\n\n---\n\n".join(evidence_parts)
-    )
+    return ctx.deps.bundle.format_for_model()
 
 
 @controlled_macro_agent.output_validator
@@ -148,7 +124,7 @@ def validate_controlled_answer(
     if output.mode != "grounded":
         raise ModelRetry("受控检索链路的 mode 必须为 grounded。")
 
-    if not ctx.deps.citations_by_id:
+    if ctx.deps.bundle.is_empty:
         if output.citations:
             raise ModelRetry("没有证据时 citations 必须为空。")
         if output.confidence > 0.2:
@@ -160,26 +136,13 @@ def validate_controlled_answer(
     if not output.citations:
         raise ModelRetry("有检索证据时必须至少引用一个来源。")
 
-    allowed_source_ids = set(ctx.deps.citations_by_id)
-    cited_source_ids = {
-        citation.source_id
-        for citation in output.citations
-    }
-    unknown_source_ids = cited_source_ids - allowed_source_ids
-
-    if unknown_source_ids:
-        raise ModelRetry(
-            f"回答引用了本次不存在的来源：{sorted(unknown_source_ids)}。"
+    try:
+        canonical_citations = ctx.deps.bundle.canonicalize_citations(
+            (citation.source_id for citation in output.citations),
+            require_at_least_one=True,
         )
-
-    # 标题、URL、页码和摘录始终由后端检索结果回填。
-    canonical_citations = [
-        ctx.deps.citations_by_id[source_id]
-        for source_id in dict.fromkeys(
-            citation.source_id
-            for citation in output.citations
-        )
-    ]
+    except EvidenceBundleContractError as exc:
+        raise ModelRetry(str(exc)) from exc
 
     return output.model_copy(
         update={
@@ -200,7 +163,20 @@ def build_deterministic_growth_answer(
             continue
 
         source_id = build_source_id(result)
-        citation = build_deps([result]).citations_by_id[source_id]
+        bundle = EvidenceBundle.from_hybrid_results(
+            route="single_fact_global_growth",
+            results=[result],
+            facts=[
+                DeterministicFact(
+                    metric="global_real_gdp_growth",
+                    value=value_percent,
+                    unit="percent",
+                    forecast_year=2026,
+                    source_ids=(source_id,),
+                )
+            ],
+        )
+        citation = bundle.canonicalize_citations([source_id])[0]
         return ChatResponse(
             answer=f"2026 年全球 GDP 增长预测为 {value_percent:.1f}%。",
             citations=[citation],

@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
+from backend.app.evidence_bundle import EvidenceBundle
 from backend.app.schemas import ChatResponse, GlobalGrowthComparison
 from backend.app.services.query_planner import (
     build_global_growth_comparison_plan,
@@ -43,6 +44,10 @@ async def answer_global_growth_version_comparison(
         older_report_version=plan.older_report_version,
         newer_report_version=plan.newer_report_version,
     )
+    bundle = EvidenceBundle.combine(
+        route="global_growth_version_comparison",
+        bundles=[comparison.older.bundle, comparison.newer.bundle],
+    )
 
     change = comparison.change_percentage_points
     if change < 0:
@@ -64,10 +69,10 @@ async def answer_global_growth_version_comparison(
 
     return ChatResponse(
         answer=answer,
-        citations=[
-            comparison.older.citation,
-            comparison.newer.citation,
-        ],
+        citations=bundle.canonicalize_citations([
+            comparison.older.citation.source_id,
+            comparison.newer.citation.source_id,
+        ]),
         confidence=0.95,
         mode="grounded",
         comparison=GlobalGrowthComparison(

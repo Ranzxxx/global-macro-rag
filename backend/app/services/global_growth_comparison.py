@@ -1,5 +1,10 @@
 from dataclasses import dataclass
 
+from backend.app.evidence_bundle import (
+    DeterministicFact,
+    EvidenceBundle,
+    build_source_id,
+)
 from backend.app.schemas import Citation
 from backend.app.services.hybrid_search import (
     HybridSearchResult,
@@ -22,6 +27,7 @@ class GlobalGrowthForecast:
     forecast_year: int
     value_percent: float
     citation: Citation
+    bundle: EvidenceBundle
 
 @dataclass(frozen=True)
 class GlobalGrowthComparison:
@@ -32,21 +38,25 @@ class GlobalGrowthComparison:
     change_percentage_points: float
 
 
-def build_citation(result: HybridSearchResult) -> Citation:
-    """由真实检索结果构建用户可见引用。"""
-    return Citation(
-        source_id=(
-            f"source-document-{result.document_id}-"
-            f"chunk-{result.chunk_id}"
-        ),
-        title=(
-            f"{result.institution} — "
-            f"{result.report_series} ({result.report_version})"
-        ),
-        url=result.source_url,
-        page_start=result.page_start,
-        page_end=result.page_end,
-        excerpt=result.content.replace("\n", " ").strip()[:500],
+def build_forecast_bundle(
+    result: HybridSearchResult,
+    value_percent: float,
+) -> EvidenceBundle:
+    """将表格提取的预测和值的证据绑定成一个最小 Bundle。"""
+
+    source_id = build_source_id(result.document_id, result.chunk_id)
+    return EvidenceBundle.from_hybrid_results(
+        route="global_growth_version_comparison",
+        results=[result],
+        facts=[
+            DeterministicFact(
+                metric="global_real_gdp_growth",
+                value=value_percent,
+                unit="percent",
+                forecast_year=2026,
+                source_ids=(source_id,),
+            )
+        ],
     )
 
 
@@ -87,11 +97,15 @@ class GlobalGrowthComparisonService:
                 for result in results
                 if extract_world_2026_forecast(result.content) is not None
             )
+            bundle = build_forecast_bundle(result, value)
             return GlobalGrowthForecast(
                 report_version=report_version,
                 forecast_year=2026,
                 value_percent=value,
-                citation=build_citation(result),
+                citation=bundle.canonicalize_citations([
+                    build_source_id(result.document_id, result.chunk_id)
+                ])[0],
+                bundle=bundle,
             )
 
         # 表格问题对自然语言语义检索较敏感；未命中时追加面向表头和
@@ -126,11 +140,15 @@ class GlobalGrowthComparisonService:
                     for result in fallback_results
                     if extract_world_2026_forecast(result.content) is not None
                 )
+                bundle = build_forecast_bundle(result, value)
                 return GlobalGrowthForecast(
                     report_version=report_version,
                     forecast_year=2026,
                     value_percent=value,
-                    citation=build_citation(result),
+                    citation=bundle.canonicalize_citations([
+                        build_source_id(result.document_id, result.chunk_id)
+                    ])[0],
+                    bundle=bundle,
                 )
 
         raise GlobalGrowthEvidenceUnavailableError(
