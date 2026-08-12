@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 
 from backend.app import main
+from backend.app.model_runtime import ModelRequestTimeoutError
 from backend.app.services.model_status import EmbeddingModelInitializationError
 
 
@@ -55,6 +56,40 @@ def test_chat_returns_stable_response_when_external_model_fails(
         main,
         "answer_global_growth_version_comparison",
         raise_model_error,
+    )
+
+    client = TestClient(main.app, raise_server_exceptions=False)
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "question": (
+                "比较 World Bank Global Economic Prospects 2026-01 和 "
+                "2026-06 两版对 2026 年全球 GDP 增长的预测。"
+            )
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": {
+            "code": "model_service_unavailable",
+            "message": "研究模型暂时不可用，请稍后重试。",
+        }
+    }
+
+
+def test_chat_returns_stable_response_when_model_times_out(
+    monkeypatch,
+) -> None:
+    """模型无响应超时也必须映射为可恢复的 503。"""
+
+    async def raise_model_timeout(question: str) -> None:
+        raise ModelRequestTimeoutError(60)
+
+    monkeypatch.setattr(
+        main,
+        "answer_global_growth_version_comparison",
+        raise_model_timeout,
     )
 
     client = TestClient(main.app, raise_server_exceptions=False)

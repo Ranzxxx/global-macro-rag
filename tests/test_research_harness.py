@@ -13,6 +13,7 @@ from backend.app.research_harness import (
     select_research_route,
 )
 from backend.app.research_trace import ResearchFailureCategory, ResearchTrace
+from backend.app.model_runtime import ModelRequestTimeoutError
 from backend.app.schemas import ChatResponse
 
 
@@ -172,3 +173,23 @@ def test_harness_classifies_fact_audit_failure_without_recording_message() -> No
     assert sink.traces[-1].status == "failed"
     assert sink.traces[-1].failure_category == ResearchFailureCategory.FACT_AUDIT
     assert "secret detail" not in str(sink.traces[-1].as_log_fields())
+
+
+def test_harness_classifies_model_timeout_without_recording_message() -> None:
+    """超时必须进入有限 model 分类，trace 不能泄露内部异常文本。"""
+
+    async def handler(_: str) -> ChatResponse:
+        raise ModelRequestTimeoutError(60)
+
+    sink = _TraceSink()
+    harness = ResearchHarness(
+        ResearchHandlers(handler, handler, handler, handler),
+        trace_sink=sink,
+    )
+
+    with pytest.raises(ModelRequestTimeoutError):
+        asyncio.run(harness.run("请解释宏观研究中的通胀传导机制。"))
+
+    assert sink.traces[-1].status == "failed"
+    assert sink.traces[-1].failure_category == ResearchFailureCategory.MODEL
+    assert "60" not in str(sink.traces[-1].as_log_fields())
