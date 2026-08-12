@@ -45,7 +45,8 @@
 
 阶段 0 已于 2026-08-12 验证：GitHub CLI 已授权账号 `Ranzxxx`，仓库拥有
 admin/push 权限且允许 squash merge。当前 `main` 没有 GitHub branch protection，
-因此自动化脚本仍会主动等待已报告的 CI checks 成功，不能因保护规则缺失而跳过 CI。
+因此自动化脚本仍会主动等待已报告的 CI checks 成功，不能因保护规则缺失而跳过 CI；
+对检查观察期间的 GitHub HTTP 502/503/504，脚本最多作 3 次短暂退避重试，其他失败仍会停止合并。
 可复用入口为：
 
 ```powershell

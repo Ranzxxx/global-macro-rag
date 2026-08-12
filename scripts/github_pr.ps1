@@ -17,7 +17,10 @@ param(
     [string]$PullRequestUrl,
 
     [ValidateRange(10, 600)]
-    [int]$CheckStartTimeoutSeconds = 120
+    [int]$CheckStartTimeoutSeconds = 120,
+
+    [ValidateRange(1, 5)]
+    [int]$TransientRetryAttempts = 3
 )
 
 <##
@@ -30,6 +33,8 @@ preferred when present; a system-installed gh is accepted as a fallback.
 The script never force-pushes, bypasses checks, or merges a pull request whose
 reported CI checks fail.  It intentionally uses squash merge and deletes only the
 remote feature branch after a successful GitHub merge.
+Transient GitHub API failures (HTTP 502/503/504) while watching checks are retried
+with a short bounded backoff; any other failure stops the merge.
 
 .EXAMPLE
 ./scripts/github_pr.ps1 -Action create -Title "feat: add evidence bundle" -Body "Summary and test results"
@@ -59,6 +64,30 @@ function Invoke-Gh {
     & $gh @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "GitHub CLI 命令失败：gh $($Arguments -join ' ')"
+    }
+}
+
+function Invoke-GhWithTransientRetry {
+    param(
+        [string[]]$Arguments,
+        [int]$MaxAttempts
+    )
+
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        $output = & $gh @Arguments 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            return $output
+        }
+
+        $message = ($output | Out-String)
+        $isTransientApiFailure = $message -match "HTTP (502|503|504)"
+        if (-not $isTransientApiFailure -or $attempt -eq $MaxAttempts) {
+            throw "GitHub CLI 命令失败：gh $($Arguments -join ' ')`n$message"
+        }
+
+        $delaySeconds = 5 * $attempt
+        Write-Warning "GitHub API 临时失败，$delaySeconds 秒后重试（$attempt/$MaxAttempts）。"
+        Start-Sleep -Seconds $delaySeconds
     }
 }
 
@@ -135,7 +164,7 @@ function Merge-PullRequest {
         if ($checkCount -eq 0) {
             throw "Pull Request 在 $CheckStartTimeoutSeconds 秒内未报告任何 CI check，拒绝自动合并。"
         }
-        Invoke-Gh -Arguments @("pr", "checks", $Url, "--repo", "Ranzxxx/global-macro-rag", "--watch")
+        Invoke-GhWithTransientRetry -Arguments @("pr", "checks", $Url, "--repo", "Ranzxxx/global-macro-rag", "--watch") -MaxAttempts $TransientRetryAttempts
     }
     if ($PSCmdlet.ShouldProcess($Url, "Squash merge and delete remote feature branch")) {
         Invoke-Gh -Arguments @("pr", "merge", $Url, "--repo", "Ranzxxx/global-macro-rag", "--squash", "--delete-branch")
