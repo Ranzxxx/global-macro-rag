@@ -171,6 +171,18 @@ python -u scripts/run_small_evaluation.py
 
 完整评测会调用真实 DeepSeek，可能产生 API 费用、受网络影响，并把结果写入被 Git 忽略的 `.evaluation-results/`。`--validate-only` 只检查 15 条问题、9 份报告快照和哈希/数量一致性，不调用模型。
 
+### 检索级评测
+
+检索级评测复用同一份 15 条金标准中的报告身份、页码和证据锚点，但不调用 DeepSeek。它分别测量全文、向量和 RRF 混合检索的 Case Recall、Evidence Recall、MRR、报告身份匹配率、空结果控制用例，以及每种检索步骤的耗时。
+
+```powershell
+conda activate global-macro-rag
+python scripts/run_retrieval_evaluation.py --validate-only
+python -u scripts/run_retrieval_evaluation.py
+```
+
+完整运行仍需要本地 PostgreSQL、9 份报告快照和 BGE-M3；结果保存在 Git 忽略的 `.evaluation-results/retrieval/`。这套评测定位的是“正确证据有没有被找到”，不替代真实 DeepSeek 的最终回答评测。
+
 ## API
 
 | 方法 | 路径 | 作用 |
