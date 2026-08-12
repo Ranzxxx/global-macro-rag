@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 
-import psycopg
 from FlagEmbedding import BGEM3FlagModel
 from pgvector import Vector
 from pgvector.psycopg import register_vector
-from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 from backend.app.services.report_search import DatabaseSettings
 from backend.app.services.model_status import (
@@ -39,8 +38,13 @@ class VectorSearchResult:
 class VectorSearchService:
     """使用 bge-m3 与 pgvector 执行语义检索。"""
 
-    def __init__(self, settings: DatabaseSettings) -> None:
+    def __init__(
+        self,
+        settings: DatabaseSettings,
+        connection_pool: ConnectionPool | None = None,
+    ) -> None:
         self._settings = settings
+        self._connection_pool = connection_pool
 
         # 一个服务实例只加载一次模型，并记录状态供健康接口和前端展示。
         mark_embedding_model_loading()
@@ -57,15 +61,13 @@ class VectorSearchService:
         else:
             mark_embedding_model_ready()
 
-    def _connect(self) -> psycopg.Connection:
-        return psycopg.connect(
-            host=self._settings.postgres_host,
-            port=self._settings.postgres_port,
-            dbname=self._settings.postgres_db,
-            user=self._settings.postgres_user,
-            password=self._settings.postgres_password.get_secret_value(),
-            row_factory=dict_row,
-        )
+    def _connect(self):
+        if self._connection_pool is not None:
+            return self._connection_pool.connection()
+
+        from backend.app.services.database_pool import get_database_connection_pool
+
+        return get_database_connection_pool(self._settings).connection()
 
     def search_reports(
         self,
@@ -79,8 +81,8 @@ class VectorSearchService:
         if not query.strip():
             raise ValueError("query 不能为空。")
 
-        if not 1 <= limit <= 20:
-            raise ValueError("limit 必须在 1 到 20 之间。")
+        if not 1 <= limit <= 100:
+            raise ValueError("limit 必须在 1 到 100 之间。")
 
         # bge-m3 将中文问题编码为与英文 chunk 相同的 1024 维空间。
         query_embedding = self._model.encode(

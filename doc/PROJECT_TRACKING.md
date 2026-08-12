@@ -79,6 +79,7 @@
 - [x] 完成 `v0.1.0` tag、GitHub Release 和公开化前后审计。
 - [x] Research Harness 第一版通过 focused tests，保留现有三条业务路线和稳定错误映射。
 - [x] 新增不调用 DeepSeek 的检索级评测运行器，复用 15 条金标准以衡量全文、向量与 RRF 的 Recall、MRR、身份过滤和延迟；已在 `macro-corpus-2026-08-04` 的 9 份报告快照完成首次真实基线：RRF 在 11 条可回答用例的 Recall@5/10/20 均为 100%，身份过滤和 4 条控制用例均为 100%。
+- [x] 建立同步 PostgreSQL 连接池、独立向量候选策略和可验证 HNSW 索引迁移；本地 pgvector 0.8.5 已创建 `document_chunks_embedding_hnsw_idx`，完整 15 条检索复测保持 RRF Recall@5/10/20、身份过滤和控制用例均为 100%。
 
 ## 路线图
 

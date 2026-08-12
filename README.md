@@ -59,7 +59,7 @@ flowchart LR
 Copy-Item .env.example .env
 ```
 
-然后在 `.env` 中填写 `DEEPSEEK_API_KEY`，并按本地环境调整 PostgreSQL 配置。`.env` 只保存在本地，不能提交到 GitHub。
+然后在 `.env` 中填写 `DEEPSEEK_API_KEY`，并按本地环境调整 PostgreSQL 配置。`POSTGRES_POOL_MIN_SIZE` 与 `POSTGRES_POOL_MAX_SIZE` 控制每个 FastAPI 进程的同步连接池，默认 1/4；多 worker 部署时总连接上限约为 worker 数乘以该上限。`.env` 只保存在本地，不能提交到 GitHub。
 
 前端配置：
 
@@ -182,6 +182,19 @@ python -u scripts/run_retrieval_evaluation.py
 ```
 
 完整运行仍需要本地 PostgreSQL、9 份报告快照和 BGE-M3；结果保存在 Git 忽略的 `.evaluation-results/retrieval/`。这套评测定位的是“正确证据有没有被找到”，不替代真实 DeepSeek 的最终回答评测。
+
+### 可扩展检索设置
+
+后端以进程级 Psycopg 连接池复用只读数据库连接。混合检索保留全文候选上限 20，并单独为向量检索设置最多 100 条候选；未显式指定时，向量候选数为 `max(全文候选数, 20, 最终返回数 × 4)`。这不会放宽 `institution + report_series + report_version` 过滤。
+
+当数据库已完成前序 schema 迁移、且确认可执行 DDL 时，可使用以下命令创建 HNSW 向量索引：
+
+```powershell
+conda activate global-macro-rag
+python scripts/apply_hnsw_index.py
+```
+
+该脚本使用独立 autocommit 连接，因为 `CREATE INDEX CONCURRENTLY` 不能在事务中执行；它会拒绝忽略无效索引，并验证 `vector(1024)`、`vector_cosine_ops` 与 `embedding IS NOT NULL` 条件。创建索引后应重新运行完整检索级评测，不能只凭索引存在就判断质量未回归。
 
 ## API
 

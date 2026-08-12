@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from datetime import date
 
-import psycopg
-from psycopg.rows import dict_row
-from pydantic import SecretStr
+from psycopg_pool import ConnectionPool
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class DatabaseSettings(BaseSettings):
@@ -14,6 +13,8 @@ class DatabaseSettings(BaseSettings):
     postgres_password: SecretStr
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    postgres_pool_min_size: int = Field(default=1, ge=1)
+    postgres_pool_max_size: int = Field(default=4, ge=1)
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -59,25 +60,30 @@ class ReportSearchService:
     后续会在这里加入 pgvector 语义检索和混合排序，
     Agent 与 API 层不需要知道底层 SQL 如何变化。
     """
-    def __init__(self, settings: DatabaseSettings) -> None:
-        """保存数据库配置，供后续每次查询建立连接时使用。"""
+    def __init__(
+        self,
+        settings: DatabaseSettings,
+        connection_pool: ConnectionPool | None = None,
+    ) -> None:
+        """保存配置，并复用进程级连接池避免每次检索重新握手。"""
         self._settings = settings
+        self._connection_pool = connection_pool
 
-    def _connect(self) -> psycopg.Connection:
+    def _connect(self):
         """
         创建一个 PostgreSQL 连接。
 
         row_factory=dict_row 让查询结果按字典读取，
         因此后面可以写 row["document_id"]，可读性更高。
         """
-        return psycopg.connect(
-            host=self._settings.postgres_host,
-            port=self._settings.postgres_port,
-            dbname=self._settings.postgres_db,
-            user=self._settings.postgres_user,
-            password=self._settings.postgres_password.get_secret_value(),
-            row_factory=dict_row,
-        )   
+        if self._connection_pool is not None:
+            return self._connection_pool.connection()
+
+        # 局部导入避免 DatabaseSettings 与连接池模块形成导入循环。
+        # 这也让缓存的检索服务能在应用重启后获取新建的共享连接池。
+        from backend.app.services.database_pool import get_database_connection_pool
+
+        return get_database_connection_pool(self._settings).connection()
     
     def search_reports(
             self,
