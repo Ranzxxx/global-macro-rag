@@ -122,6 +122,9 @@ const loadingStages = [
 const CONVERSATION_STORAGE_KEY = "global-macro-rag:conversations:v1";
 const DEFAULT_CONVERSATION_TITLE = "新建研究";
 const CONVERSATION_TITLE_LIMIT = 36;
+const SHOW_DEVELOPMENT_SUMMARY =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_RESEARCH_DEBUG === "true";
 
 function createConversation(): Conversation {
   const now = new Date().toISOString();
@@ -336,8 +339,48 @@ function RiskAnalysisCard({ analysis }: { analysis: MacroRiskAnalysis }) {
   );
 }
 
+function ResearchScopeCard({
+  catalog,
+}: {
+  catalog: ReportCatalogResponse | null;
+}) {
+  const institutions = catalog
+    ? new Set(catalog.reports.map((report) => report.institution)).size
+    : null;
+
+  return (
+    <section className={styles.scopeCard} aria-label="可信研究范围">
+      <div className={styles.scopeHeading}>
+        <span>可信研究范围</span>
+        <span>公开资料</span>
+      </div>
+      <p>
+        当前仅检索已入库的官方公开宏观报告；回答不会替代投资、交易或配置建议。
+      </p>
+      <dl className={styles.scopeStats}>
+        <div>
+          <dt>已入库</dt>
+          <dd>{catalog ? String(catalog.report_count) + " 份" : "同步中"}</dd>
+        </div>
+        <div>
+          <dt>覆盖机构</dt>
+          <dd>{institutions ?? "—"}</dd>
+        </div>
+        <div>
+          <dt>v0.2 专题</dt>
+          <dd>AI 5 · 新能源车 5</dd>
+        </div>
+      </dl>
+      <p className={styles.scopeHint}>
+        请写明机构、报告系列与版本；版本比较需提供新旧两个版本。
+      </p>
+    </section>
+  );
+}
+
 function AssistantMessage({ response }: { response: ChatResponse }) {
   const [activeCitationId, setActiveCitationId] = useState<string | null>(null);
+  const [citationsCopied, setCitationsCopied] = useState(false);
   const sourcesRef = useRef<HTMLDetailsElement>(null);
   const responseKind = getResponseKind(response);
 
@@ -350,6 +393,34 @@ function AssistantMessage({ response }: { response: ChatResponse }) {
         .getElementById(`citation-${sourceId}`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
+  }
+
+  async function copyCitations() {
+    const value = response.citations
+      .map((citation, index) => {
+        const pageRange =
+          citation.page_end && citation.page_end !== citation.page_start
+            ? String(citation.page_start) + "–" + String(citation.page_end)
+            : String(citation.page_start ?? "?");
+        return (
+          "[" +
+          String(index + 1) +
+          "] " +
+          citation.title +
+          "，第 " +
+          pageRange +
+          " 页。 " +
+          citation.url
+        );
+      })
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(value);
+      setCitationsCopied(true);
+      window.setTimeout(() => setCitationsCopied(false), 1600);
+    } catch {
+      setCitationsCopied(false);
+    }
   }
 
   return (
@@ -387,7 +458,27 @@ function AssistantMessage({ response }: { response: ChatResponse }) {
             : "课程演示数据"}
         </span>
         <span>置信度 {response.confidence.toFixed(2)}</span>
+        {response.citations.length > 0 && (
+          <button
+            className={styles.copyCitationsButton}
+            onClick={() => void copyCitations()}
+            type="button"
+          >
+            {citationsCopied ? "引用已复制" : "复制全部引用"}
+          </button>
+        )}
       </div>
+
+      {SHOW_DEVELOPMENT_SUMMARY && (
+        <details className={styles.devSummary}>
+          <summary>开发模式：安全研究摘要</summary>
+          <p>
+            路线：{responseKind.label} · 证据数：{response.citations.length} ·
+            输出模式：{response.mode} · 置信度：{response.confidence.toFixed(2)}
+          </p>
+          <p>仅显示响应元数据；不显示问题正文、PDF 正文、密钥或内部 trace。</p>
+        </details>
+      )}
 
       {response.citations.length > 0 && (
         <div className={styles.evidenceNav} aria-label="证据导航">
@@ -948,6 +1039,8 @@ export default function Home() {
                 <p>基于公开宏观研报回答问题，并提供可核查的页码与原始来源。</p>
               </div>
 
+              <ResearchScopeCard catalog={reportCatalog} />
+
               <div className={styles.suggestionRow} aria-label="示例问题">
                 {suggestions.map((suggestion) => (
                   <button
@@ -1021,6 +1114,12 @@ export default function Home() {
                       ? "请先选择具体报告"
                       : requestError.code === "comparison_evidence_unavailable"
                         ? "暂未找到足够的比较证据"
+                        : requestError.code === "evidence_fact_mismatch"
+                          ? "事实与证据未能通过核验"
+                          : requestError.code === "comparison_evidence_incomplete"
+                            ? "版本比较证据不完整"
+                            : requestError.code === "risk_evidence_unavailable"
+                              ? "风险证据不足"
                         : requestError.code === "model_service_unavailable"
                           ? "研究模型暂时不可用"
                     : "本次研究请求未完成"}

@@ -104,7 +104,9 @@ PostgreSQL 使用 `tsvector + GIN` 做全文检索，pgvector 做余弦距离语
 
 受控 Agent 的单事实 validator 会清空 `comparison` 和 `risk_analysis`，确保模型不能把其他路线的结构化字段带入单事实响应。模型 API 错误和瞬态结构化输出错误使用有限重试；重试耗尽后由 API 返回 `model_service_unavailable` 和 HTTP 503。
 
-前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片、结构化风险卡片、回答类型标签、证据快捷导航和固定免责声明。前端已通过 `npm run lint` 与 `npm run build`。
+前端当前支持：聊天输入、加载状态、错误恢复提示、来源折叠、页码引用、版本比较卡片、结构化风险卡片、回答类型标签、证据快捷导航、可信报告范围卡片和固定免责声明。报告范围只消费 `/api/v1/reports` 返回的目录，不自行推断数据库内容；用户可以一键复制当前回答的引用，单条来源链接始终使用后端回填的官方 URL。报告身份不足、证据不足和 Fact Audit 错误会显示为可恢复提示，指导用户补全机构、报告系列与版本。
+
+仅在 `NODE_ENV=development` 且显式设置 `NEXT_PUBLIC_RESEARCH_DEBUG=true` 时，前端才显示安全研究摘要（路线、证据数量、输出模式、置信度）。该摘要不接收或显示用户问题全文、PDF 正文、密钥、异常原文或内部 trace。
 
 当前前端已经完成第一版研究工作台：页面和中间会话区使用固定视口高度与独立滚动，左侧会话列表不再随长回答增长；会话、消息、标题和更新时间保存在浏览器 `localStorage` 的 `global-macro-rag:conversations:v1` 中。首条问题自动生成标题，用户手动重命名后不再被覆盖。`POST /api/v1/chat` 尚未接收 `conversation_id`，因此 localStorage 历史目前只保证前端展示和恢复，不代表 Agent 已获得后端多轮上下文。
 
